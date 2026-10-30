@@ -31,6 +31,8 @@ it. The texts are more beautiful than any claim we could make anyway.
 
 from datetime import datetime, timezone
 
+from almanac import almanac
+
 # ---------------------------------------------------------------------------
 # The daily cycle
 # ---------------------------------------------------------------------------
@@ -235,6 +237,7 @@ def build_today(
         "suggestion": suggestion,
         "alternative": alt,
         "growth": growth_for(total_days),
+        "almanac": almanac(now),
         # When the day's practice is already logged, the app says so and stops
         # asking. An app willing to be finished is rarer than one that is not.
         "closing_line": (

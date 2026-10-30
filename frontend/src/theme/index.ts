@@ -29,6 +29,10 @@ export const colors = {
   borderStrong: "#B8B1A4",
   divider: "#E6E2D8",
   muted: "#7A756B",
+  // Cinnabar, the red of a painter's seal. Used sparingly: seals and the sun.
+  seal: "#A8382B",
+  onSeal: "#F7EDE4",
+  ink: "#22262A",
 };
 
 export const fonts = {

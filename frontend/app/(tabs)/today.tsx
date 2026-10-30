@@ -11,6 +11,10 @@ import { useAuth } from "@/src/context/AuthContext";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 import { LineageActivity } from "@/src/lineages/LineageActivity";
 import { track } from "@/src/analytics/track";
+import { Landscape } from "@/src/scenery/Landscape";
+import { sceneForPhase } from "@/src/scenery/scenes";
+import { Seal } from "@/src/scenery/Seal";
+import { Almanac, type AlmanacData } from "@/src/scenery/Almanac";
 import type { LineageActivity as Activity } from "@/src/lineages/types";
 import { lineageNudgesFor, restoreReminder, setLineageNudges } from "@/src/utils/reminders";
 
@@ -54,6 +58,7 @@ type Today = {
   alternative: Practice | null;
   growth: Growth;
   closing_line: string | null;
+  almanac?: AlmanacData;
 };
 
 function duration(p: Practice) {
@@ -130,13 +135,25 @@ export default function TodayScreen() {
   };
 
   const g = data?.growth;
+  const scene = sceneForPhase(data?.phase);
 
   return (
     <View style={styles.container}>
+      {/* The hour's landscape sits behind the tree and fades into the page. */}
+      <Landscape
+        scene={scene}
+        veil={0.15}
+        fadeTo={colors.surface}
+        position="center"
+        style={{ bottom: undefined, height: 440 + insets.top }}
+      />
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <Txt variant="caption" color={colors.muted}>
-          {data?.phase_label ?? ""}
-        </Txt>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+          <Seal text="長生" size={26} />
+          <Txt variant="caption" color={colors.onSurfaceSecondary}>
+            {data?.phase_label ?? ""}
+          </Txt>
+        </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Settings" testID="today-settings-button" onPress={() => router.push("/settings")} hitSlop={12}>
           <GearSix size={22} color={colors.onSurfaceSecondary} weight="regular" />
         </Pressable>
@@ -287,6 +304,10 @@ export default function TodayScreen() {
               </Txt>
             </Pressable>
           </View>
+
+          {/* Below the day's one ask, never above it: something to read once
+              the practice is chosen. */}
+          {data.almanac ? <Almanac data={data.almanac} /> : null}
         </ScrollView>
       )}
     </View>

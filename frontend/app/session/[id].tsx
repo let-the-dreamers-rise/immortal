@@ -25,6 +25,9 @@ import { MoveFigure } from "@/src/practice/figure/MoveFigure";
 import { moveFor } from "@/src/practice/figure/moves";
 import { StepDetailCard, type StepDetail } from "@/src/practice/StepDetail";
 import { track } from "@/src/analytics/track";
+import { Landscape } from "@/src/scenery/Landscape";
+import { sceneForHour } from "@/src/scenery/scenes";
+import { useSoundscape } from "@/src/scenery/useSoundscape";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 
 type Practice = {
@@ -104,6 +107,9 @@ export default function Session() {
   const [short, setShort] = useState(!stage);
   // Steps read aloud, so the eyes can close and nobody has to read mid-practice.
   const [voice, setVoice] = useState(true);
+  // The picture matches the hour the session starts in, and stays put.
+  const [scene] = useState(() => sceneForHour(new Date().getHours()));
+  const sound = useSoundscape(phase === "running");
 
   // Wall-clock based, so a locked screen or a busy JS thread cannot slow the
   // timer down: elapsed = time already banked + time since the last start.
@@ -272,6 +278,7 @@ export default function Session() {
   if (phase === "saved") {
     return (
       <View style={styles.container}>
+        <Landscape scene={scene} veil={0.5} />
         {top}
         <View style={styles.center} testID="session-saved">
           <Txt style={styles.glyph}>{growth?.glyph ?? "芽"}</Txt>
@@ -387,6 +394,7 @@ export default function Session() {
 
   return (
     <View style={styles.container}>
+      <Landscape scene={scene} veil={0.55} />
       {top}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body}>
         {move ? (
@@ -446,6 +454,12 @@ export default function Session() {
                 }}
                 testID="session-voice"
               />
+              <Chip
+                label={sound.enabled ? "Stream sound on" : "Stream sound off"}
+                active={sound.enabled}
+                onPress={sound.toggle}
+                testID="session-sound"
+              />
             </View>
             <Button label="Begin" onPress={start} style={{ marginTop: spacing.lg }} testID="session-begin" />
           </>
@@ -468,6 +482,17 @@ export default function Session() {
             </Pressable>
           </View>
         )}
+        {phase !== "ready" ? (
+          <Pressable
+            onPress={sound.toggle}
+            style={{ marginTop: spacing.md, alignSelf: "center" }}
+            hitSlop={8}
+            accessibilityRole="button"
+            testID="session-sound-running"
+          >
+            <Txt variant="caption" color={colors.muted}>{sound.enabled ? "Sound on · tap to mute" : "Sound off · tap to play"}</Txt>
+          </Pressable>
+        ) : null}
         {phase !== "ready" ? (
           <Pressable onPress={finishEarly} style={{ marginTop: spacing.lg }} testID="session-finish-early">
             <Txt variant="bodySm" color={colors.muted} center>
