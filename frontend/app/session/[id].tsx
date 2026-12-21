@@ -101,10 +101,10 @@ export default function Session() {
   const [growth, setGrowth] = useState<Growth | null>(null);
   const [logId, setLogId] = useState<string | null>(null);
   const [noteState, setNoteState] = useState<"idle" | "saving" | "saved">("idle");
-  // Most sets run 15 to 25 minutes; the promise is five. Outside the Path a
-  // long practice starts as its five-minute version, and the full length is
-  // one tap away.
-  const [short, setShort] = useState(!stage);
+  // The app promises five minutes, so every long set starts as its
+  // five-minute version, on the Path too; the full length is one tap away and
+  // either one counts the day.
+  const [short, setShort] = useState(true);
   // Steps read aloud, so the eyes can close and nobody has to read mid-practice.
   const [voice, setVoice] = useState(true);
 

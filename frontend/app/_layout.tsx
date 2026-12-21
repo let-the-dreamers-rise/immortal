@@ -2,7 +2,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
 import { useEffect } from "react";
-import { LogBox, View } from "react-native";
+import { LogBox, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -98,9 +98,14 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <KeyboardProvider>
             <AuthProvider>
-              <View style={{ flex: 1, backgroundColor: colors.surface }}>
-                <StatusBar style="dark" />
-                <RootNavigator />
+              {/* On a laptop the web app was stretched edge to edge, with
+                  1,200-pixel-wide inputs. It is a phone app, so on the web it
+                  sits in a phone-width column. */}
+              <View style={Platform.OS === "web" ? { flex: 1, backgroundColor: colors.surfaceSecondary, alignItems: "center" } : { flex: 1 }}>
+                <View style={{ flex: 1, width: "100%", maxWidth: Platform.OS === "web" ? 560 : undefined, backgroundColor: colors.surface }}>
+                  <StatusBar style="dark" />
+                  <RootNavigator />
+                </View>
               </View>
             </AuthProvider>
         </KeyboardProvider>

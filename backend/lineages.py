@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Awaitable, Callable, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from billing import enforcing, user_is_premium
 from localtime import client_tz, local_now
@@ -40,13 +40,25 @@ class LineageIn(BaseModel):
     cautions: str = Field(default="", max_length=1000)
     horizon_days: int = Field(ge=7, le=3650)
     daily_minutes: int = Field(ge=1, le=240)
-    based_on_practice_id: Optional[str] = None
-    parent_id: Optional[str] = None
+    based_on_practice_id: Optional[str] = Field(default=None, max_length=80)
+    parent_id: Optional[str] = Field(default=None, max_length=64)
+
+    # Length limits apply after trimming, so a title of spaces is refused
+    # instead of saved blank.
+    @field_validator("title", "chinese", "summary", "method", "cautions", mode="before")
+    @classmethod
+    def _trim(cls, v):
+        return v.strip() if isinstance(v, str) else v
 
 
 class NoteIn(BaseModel):
     body: str = Field(min_length=2, max_length=2000)
     kind: str = "observation"
+
+    @field_validator("body", mode="before")
+    @classmethod
+    def _trim(cls, v):
+        return v.strip() if isinstance(v, str) else v
 
 
 def _now() -> datetime:

@@ -6,6 +6,7 @@ import { Txt } from "@/src/components/ui";
 import { colors, radius, spacing } from "@/src/theme";
 
 import { horizonLabel, type Lineage } from "./types";
+import { plural } from "@/src/utils/format";
 
 export function LineageCard({ lineage }: { lineage: Lineage }) {
   const router = useRouter();
@@ -31,16 +32,23 @@ export function LineageCard({ lineage }: { lineage: Lineage }) {
             <View style={[styles.fill, { width: `${Math.max(2, p.percent)}%` }]} />
           </View>
           <Txt variant="caption" style={{ marginTop: 4 }}>
-            YOU: {p.days_practised} OF {lineage.horizon_days} DAYS{p.checked_in_today ? " · LOGGED TODAY" : ""}
+            YOU: {p.days_practised} OF {plural(lineage.horizon_days, "DAY", "DAYS")}{p.checked_in_today ? " · LOGGED TODAY" : ""}
           </Txt>
         </View>
       ) : null}
 
       <View style={styles.meta}>
-        <Meta icon={<UsersThree size={13} color={colors.muted} />} text={`${lineage.practitioners} carrying`} />
-        <Meta icon={<NotePencil size={13} color={colors.muted} />} text={`${lineage.note_count} notes`} />
+        {/* "0 carrying · 0 notes" made a new app look abandoned. An empty
+            lineage is an open door, so it says so. */}
+        <Meta
+          icon={<UsersThree size={13} color={colors.muted} />}
+          text={lineage.practitioners > 0 ? `${lineage.practitioners} carrying` : "Open: be the first to carry it"}
+        />
+        {lineage.note_count > 0 ? (
+          <Meta icon={<NotePencil size={13} color={colors.muted} />} text={plural(lineage.note_count, "note")} />
+        ) : null}
         {lineage.branch_count > 0 ? (
-          <Meta icon={<GitBranch size={13} color={colors.muted} />} text={`${lineage.branch_count} branches`} />
+          <Meta icon={<GitBranch size={13} color={colors.muted} />} text={plural(lineage.branch_count, "branch", "branches")} />
         ) : null}
       </View>
       <Txt variant="caption" style={{ marginTop: spacing.xs }}>

@@ -20,7 +20,7 @@ export function lineageUrl(lineageId: string) {
 
 /** An invitation to carry one lineage together; the link opens a preview for people without an account. */
 export function shareLineage(lineageId: string, title: string, minutes: number) {
-  const text = `I'm carrying "${title}" on Immortal, ${minutes} minutes a day. Carry it with me:`;
+  const text = `I'm carrying "${title}" on Immortal, ${minutes} ${minutes === 1 ? "minute" : "minutes"} a day. Carry it with me:`;
   track("invite_shared", { kind: "lineage", lineage_id: lineageId });
   return shareLink(title, text, lineageUrl(lineageId));
 }

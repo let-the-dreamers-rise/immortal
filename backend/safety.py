@@ -60,8 +60,29 @@ def admin_emails() -> set:
     return {e.strip().lower() for e in os.environ.get("ADMIN_EMAILS", "").split(",") if e.strip()}
 
 
+# Email sign-up does not prove the address, so a listed address that has no
+# account yet could be claimed by anyone who registers it first. A moderator
+# must have a proven address (Google sign-in or a password reset), or an
+# account that already existed before this rule (the owner's).
+ADMIN_TRUSTED_BEFORE = datetime(2026, 12, 22, tzinfo=timezone.utc)
+
+
 def is_admin(user: dict) -> bool:
-    return (user.get("email") or "").lower() in admin_emails()
+    if (user.get("email") or "").lower() not in admin_emails():
+        return False
+    if user.get("email_verified"):
+        return True
+    created = user.get("created_at")
+    if isinstance(created, str):
+        try:
+            created = datetime.fromisoformat(created)
+        except ValueError:
+            return False
+    if not isinstance(created, datetime):
+        return False
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    return created < ADMIN_TRUSTED_BEFORE
 
 
 async def blocked_by_me(db, user_id: str) -> set:
@@ -73,6 +94,10 @@ async def hidden_user_ids(db, user_id: str) -> set:
     ids = await blocked_by_me(db, user_id)
     async for b in db.blocks.find({"blocked_id": user_id}, {"_id": 0, "blocker_id": 1}):
         ids.add(b["blocker_id"])
+    # Suspended accounts disappear for everyone, not just the one item reported.
+    async for u in db.users.find({"suspended": True}, {"_id": 0, "user_id": 1}):
+        if u["user_id"] != user_id:
+            ids.add(u["user_id"])
     return ids
 
 
