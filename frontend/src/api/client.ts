@@ -94,7 +94,17 @@ export async function apiFetch<T = any>(path: string, opts: Opts = {}): Promise<
       (typeof data === "string" && data.length < 200 && data) ||
       "Something went wrong";
     // FastAPI validation errors arrive as a list of objects.
-    if (Array.isArray(message)) message = message[0]?.msg || "Please check what you entered.";
+    // Their raw text ("value is not a valid email address: The part after the
+    // @-sign is a special-use or reserved name...") means nothing to a person.
+    if (Array.isArray(message)) {
+      const field = String(message[0]?.loc?.[message[0]?.loc?.length - 1] ?? "");
+      message =
+        field === "email"
+          ? "That email address doesn't look right. Please check it."
+          : field === "password"
+            ? "Please use a password of at least 8 characters."
+            : "Please check what you entered.";
+    }
     if (res.status >= 500) message = "Something went wrong on our side. Please try again in a moment.";
     throw new ApiError(res.status, String(message), data);
   }

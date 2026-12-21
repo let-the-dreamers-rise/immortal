@@ -282,3 +282,13 @@ def test_first_ever_suggestion_is_a_seated_minute(client, user):
     for hours in range(-12, 15):
         s = client.get("/api/today", headers={**user["headers"], "X-UTC-Offset": str(hours * 60)}).json()["suggestion"]
         assert s["seconds"], (hours, s["practice_id"])
+
+
+def test_a_note_can_be_added_to_a_counted_day_by_its_owner_only(client, user, other):
+    log = client.post("/api/logs", json={"practice_ids": ["micro-dantian-breaths"]}, headers=user["headers"]).json()["log"]
+    r = client.patch(f"/api/logs/{log['log_id']}", json={"body": " calm ", "mood": "still"}, headers=user["headers"])
+    assert r.status_code == 200
+    assert r.json()["log"]["body"] == "calm" and r.json()["log"]["mood"] == "still"
+    assert r.json()["log"]["nothing_happened"] is False
+    assert client.patch(f"/api/logs/{log['log_id']}", json={"mood": "furious"}, headers=user["headers"]).status_code == 400
+    assert client.patch(f"/api/logs/{log['log_id']}", json={"body": "mine"}, headers=other["headers"]).status_code == 404

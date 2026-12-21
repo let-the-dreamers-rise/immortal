@@ -21,6 +21,7 @@ import { apiFetch, errorMessage } from "@/src/api/client";
 import { goBack } from "@/src/utils/navigation";
 import { useAuth } from "@/src/context/AuthContext";
 import { shareApp } from "@/src/utils/share";
+import { rememberGuestPractice } from "@/src/utils/guestPractice";
 import { MoveFigure } from "@/src/practice/figure/MoveFigure";
 import { moveFor } from "@/src/practice/figure/moves";
 import { StepDetailCard, type StepDetail } from "@/src/practice/StepDetail";
@@ -98,6 +99,8 @@ export default function Session() {
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [growth, setGrowth] = useState<Growth | null>(null);
+  const [logId, setLogId] = useState<string | null>(null);
+  const [noteState, setNoteState] = useState<"idle" | "saving" | "saved">("idle");
   // Most sets run 15 to 25 minutes; the promise is five. Outside the Path a
   // long practice starts as its five-minute version, and the full length is
   // one tap away.
@@ -181,6 +184,10 @@ export default function Session() {
       });
     }
     if (phase === "finish" && voice) say("That is the practice. Open your eyes when you are ready.");
+    // The day counts the moment the practice ends. Asking for one more tap
+    // lost every day where someone simply closed the app on this screen.
+    if (phase === "finish" && user) save();
+    if (phase === "finish" && !user) rememberGuestPractice(String(id), banked.current || elapsed);
     if (phase === "paused" || phase === "saved") Speech.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
@@ -225,12 +232,12 @@ export default function Session() {
     setSaving(true);
     setSaveErr(null);
     try {
-      const res = await apiFetch<{ growth: Growth }>("/logs", {
+      const res = await apiFetch<{ growth: Growth; log: { log_id: string } }>("/logs", {
         method: "POST",
         body: {
-          body: body.trim(),
-          mood,
-          nothing_happened: !body.trim(),
+          body: "",
+          mood: null,
+          nothing_happened: true,
           visibility: "private",
           practice_ids: [id],
           stage_order: stage ? Number(stage) : null,
@@ -238,6 +245,7 @@ export default function Session() {
         },
       });
       setGrowth(res.growth);
+      setLogId(res.log?.log_id ?? null);
       setPhase("saved");
       track("day_counted", { from: "session", practice_id: id });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -247,6 +255,25 @@ export default function Session() {
       setSaving(false);
     }
   };
+
+  const addNote = async () => {
+    if (!logId || noteState === "saving") return;
+    setNoteState("saving");
+    setSaveErr(null);
+    try {
+      await apiFetch(`/logs/${logId}`, { method: "PATCH", body: { body: body.trim(), mood } });
+      setNoteState("saved");
+    } catch (e) {
+      setSaveErr(errorMessage(e));
+      setNoteState("idle");
+    }
+  };
+
+  // The reason they gave on the first day, shown back on the days that
+  // matter, so the practice stays tied to why they began.
+  const intention = (user?.intention || "").trim();
+  const showIntention =
+    !!intention && intention !== "To practise a little, every day." && !!growth && [1, 7, 30, 100, 365].includes(growth.days);
 
   const top = (
     <View style={[styles.topbar, { paddingTop: insets.top + spacing.sm }]}>
@@ -269,42 +296,8 @@ export default function Session() {
     );
   }
 
-  if (phase === "saved") {
-    return (
-      <View style={styles.container}>
-        {top}
-        <View style={styles.center} testID="session-saved">
-          <Txt style={styles.glyph}>{growth?.glyph ?? "芽"}</Txt>
-          <Txt variant="title" center style={{ marginTop: spacing.md }}>
-            {growth ? `${growth.days} ${growth.days === 1 ? "day" : "days"} of practice` : "Today is counted"}
-          </Txt>
-          {growth ? (
-            <Txt variant="bodySm" center color={colors.muted} style={{ marginTop: spacing.sm, maxWidth: 300 }}>
-              {growth.line}
-            </Txt>
-          ) : null}
-          <Txt variant="bodySm" center color={colors.onSurfaceSecondary} style={{ marginTop: spacing.xl, maxWidth: 300 }}>
-            The old practitioners kept at this for decades, a few minutes at a time. You did today’s.
-          </Txt>
-          <Button
-            label="Back to Today"
-            onPress={() => router.replace("/(tabs)/today")}
-            style={{ marginTop: spacing.xxl, alignSelf: "stretch" }}
-            testID="session-done"
-          />
-          <Button
-            label="Invite someone to practise too"
-            variant="ghost"
-            onPress={shareApp}
-            style={{ marginTop: spacing.md, alignSelf: "stretch" }}
-            testID="session-share"
-          />
-        </View>
-      </View>
-    );
-  }
-
-  if (phase === "finish") {
+  if (phase === "saved" || (phase === "finish" && user)) {
+    const counted = phase === "saved";
     return (
       <View style={styles.container}>
         {top}
@@ -313,70 +306,149 @@ export default function Session() {
           bottomOffset={24}
           keyboardShouldPersistTaps="handled"
         >
-          <Txt variant="displaySm">Finished.</Txt>
-          <Txt variant="bodySm" color={colors.muted} style={{ marginTop: spacing.xs }}>
-            {clock(banked.current || elapsed)} of practice.{user ? " Count today, with or without a word about it." : ""}
-          </Txt>
-
-          {user ? (
-            <>
-            <Txt variant="caption" style={{ marginTop: spacing.xl, marginBottom: spacing.sm }}>HOW WAS IT? (OPTIONAL)</Txt>
-            <View style={styles.moods}>
-              {MOODS.map((m) => (
-                <Chip
-                  key={m.key}
-                  label={m.label}
-                  active={mood === m.key}
-                  onPress={() => setMood(mood === m.key ? null : m.key)}
-                  testID={`session-mood-${m.key}`}
-                />
-              ))}
-            </View>
-            <TextInput
-              value={body}
-              onChangeText={setBody}
-              placeholder="A line about it, if you like. Nothing noticed is a fine answer."
-              placeholderTextColor={colors.muted}
-              multiline
-              maxLength={5000}
-              style={styles.input}
-              testID="session-note"
-            />
-            </>
-          ) : null}
-          {saveErr ? (
-            <Txt variant="bodySm" color={colors.error} style={{ marginTop: spacing.md }}>
-              {saveErr}
+          <View style={{ alignItems: "center", marginTop: spacing.lg }} testID={counted ? "session-saved" : "session-counting"}>
+            <Txt style={styles.glyph}>{growth?.glyph ?? "芽"}</Txt>
+            <Txt variant="title" center style={{ marginTop: spacing.md }}>
+              {!counted
+                ? saving
+                  ? "Counting today…"
+                  : "Finished."
+                : growth
+                  ? `${growth.days} ${growth.days === 1 ? "day" : "days"} of practice`
+                  : "Today is counted"}
             </Txt>
+            <Txt variant="bodySm" center color={colors.muted} style={{ marginTop: spacing.xs }}>
+              {clock(banked.current || elapsed)} of practice{counted ? ", counted." : "."}
+            </Txt>
+            {counted && growth ? (
+              <Txt variant="bodySm" center color={colors.muted} style={{ marginTop: spacing.sm, maxWidth: 300 }}>
+                {growth.line}
+              </Txt>
+            ) : null}
+            {counted ? (
+              <Txt variant="bodySm" center color={colors.onSurfaceSecondary} style={{ marginTop: spacing.lg, maxWidth: 320 }}>
+                {growth && growth.days === 1
+                  ? "Every practitioner in the old stories began with a first day like this one. Yours is planted."
+                  : "The old practitioners kept at this for decades, a few minutes at a time. You did today’s."}
+              </Txt>
+            ) : null}
+            {counted && showIntention ? (
+              <View style={styles.intention} testID="session-intention">
+                <Txt variant="caption" color={colors.brandSecondary}>WHY YOU BEGAN</Txt>
+                <Txt variant="body" style={{ marginTop: spacing.xs, fontStyle: "italic" }}>“{intention}”</Txt>
+              </View>
+            ) : null}
+          </View>
+
+          {saveErr && !counted ? (
+            <View style={{ marginTop: spacing.lg }}>
+              <Txt variant="bodySm" color={colors.error} center>{saveErr}</Txt>
+              <Button label="Count today" onPress={save} loading={saving} style={{ marginTop: spacing.md }} testID="session-save" />
+            </View>
           ) : null}
-          {user ? (
-            <>
-              <Button label="Count today" onPress={save} loading={saving} style={{ marginTop: spacing.xl }} testID="session-save" />
-              <Txt variant="caption" center style={{ marginTop: spacing.md }}>
-                Saved privately to your journal. You can share reflections from there.
-              </Txt>
-            </>
-          ) : (
-            <>
+
+          {counted ? (
+            <View style={{ marginTop: spacing.xl }}>
+              {noteState === "saved" ? (
+                <Txt variant="bodySm" center color={colors.muted} testID="session-note-saved">
+                  Added to your journal.
+                </Txt>
+              ) : (
+                <>
+                  <Txt variant="caption" style={{ marginBottom: spacing.sm }}>HOW WAS IT? (OPTIONAL)</Txt>
+                  <View style={styles.moods}>
+                    {MOODS.map((m) => (
+                      <Chip
+                        key={m.key}
+                        label={m.label}
+                        active={mood === m.key}
+                        onPress={() => setMood(mood === m.key ? null : m.key)}
+                        testID={`session-mood-${m.key}`}
+                      />
+                    ))}
+                  </View>
+                  <TextInput
+                    value={body}
+                    onChangeText={setBody}
+                    placeholder="A line about it, if you like. Nothing noticed is a fine answer."
+                    placeholderTextColor={colors.muted}
+                    multiline
+                    maxLength={5000}
+                    style={styles.input}
+                    testID="session-note"
+                  />
+                  {saveErr ? (
+                    <Txt variant="bodySm" color={colors.error} style={{ marginTop: spacing.sm }}>{saveErr}</Txt>
+                  ) : null}
+                  {body.trim() || mood ? (
+                    <Button
+                      label="Add to my journal"
+                      variant="ghost"
+                      onPress={addNote}
+                      loading={noteState === "saving"}
+                      style={{ marginTop: spacing.md }}
+                      testID="session-add-note"
+                    />
+                  ) : null}
+                </>
+              )}
               <Button
-                label="Create a free account to keep your days"
-                onPress={() => router.replace("/auth?mode=register")}
+                label="Back to Today"
+                onPress={async () => {
+                  if (noteState === "idle" && (body.trim() || mood)) await addNote();
+                  router.replace("/(tabs)/today");
+                }}
                 style={{ marginTop: spacing.xl }}
-                testID="session-guest-register"
+                testID="session-done"
               />
               <Button
-                label="Back"
+                label="Invite someone to practise too"
                 variant="ghost"
-                onPress={() => router.replace("/welcome")}
+                onPress={shareApp}
                 style={{ marginTop: spacing.md }}
-                testID="session-guest-back"
+                testID="session-share"
               />
-              <Txt variant="caption" center style={{ marginTop: spacing.md }}>
-                Nothing was held back. An account counts your days and picks the next practice for you.
-              </Txt>
-            </>
-          )}
+            </View>
+          ) : null}
         </KeyboardAwareScrollView>
+      </View>
+    );
+  }
+
+  if (phase === "finish") {
+    // A visitor without an account. This is the moment they decide whether
+    // to come back, so it says what just happened and what an account adds.
+    return (
+      <View style={styles.container}>
+        {top}
+        <ScrollView contentContainerStyle={{ padding: spacing.xl, paddingBottom: insets.bottom + spacing.xxl, alignItems: "center" }}>
+          <Txt style={[styles.glyph, { marginTop: spacing.lg }]}>種</Txt>
+          <Txt variant="title" center style={{ marginTop: spacing.md }}>
+            That was your first practice.
+          </Txt>
+          <Txt variant="bodySm" center color={colors.muted} style={{ marginTop: spacing.xs }}>
+            {clock(banked.current || elapsed)} of practice.
+          </Txt>
+          <Txt variant="bodySm" center color={colors.onSurfaceSecondary} style={{ marginTop: spacing.lg, maxWidth: 320 }}>
+            Daoists kept small practices like this for thirty years and more, a few minutes at a time, in the hope of a longer and clearer life. Every one of them began with a first day.
+          </Txt>
+          <Button
+            label="Keep this day: create a free account"
+            onPress={() => router.replace("/auth?mode=register")}
+            style={{ marginTop: spacing.xl, alignSelf: "stretch" }}
+            testID="session-guest-register"
+          />
+          <Txt variant="caption" center style={{ marginTop: spacing.md, maxWidth: 320 }}>
+            Sign up today and this counts as your first day. Tomorrow the app picks a practice for the hour you are in.
+          </Txt>
+          <Button
+            label="Back"
+            variant="ghost"
+            onPress={() => router.replace("/welcome")}
+            style={{ marginTop: spacing.lg, alignSelf: "stretch" }}
+            testID="session-guest-back"
+          />
+        </ScrollView>
       </View>
     );
   }
@@ -523,6 +595,13 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl },
   glyph: { fontFamily: fonts.display, fontSize: 72, lineHeight: 84, color: colors.onSurface },
   moods: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  intention: {
+    alignSelf: "stretch",
+    marginTop: spacing.xl,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceSecondary,
+  },
   input: {
     marginTop: spacing.lg,
     minHeight: 110,

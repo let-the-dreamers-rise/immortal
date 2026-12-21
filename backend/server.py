@@ -837,6 +837,30 @@ async def feed(user: dict = Depends(get_current_user)):
     return {"logs": docs}
 
 
+class LogNoteIn(BaseModel):
+    body: Optional[str] = Field(default="", max_length=5000)
+    mood: Optional[str] = None
+
+
+@api.patch("/logs/{log_id}")
+async def add_log_note(log_id: str, body: LogNoteIn, user: dict = Depends(get_current_user)):
+    """Add a word or a mood to a day already counted.
+
+    A finished session counts the day at once, so closing the app on the
+    "Finished" screen never loses it; the note comes after, if at all.
+    """
+    if body.mood is not None and body.mood not in MOODS:
+        raise HTTPException(status_code=400, detail="Invalid mood")
+    text = (body.body or "").strip()
+    res = await db.logs.update_one(
+        {"log_id": log_id, "user_id": user["user_id"], "deleted_at": None},
+        {"$set": {"body": text, "mood": body.mood, "nothing_happened": not text}},
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Log not found")
+    return {"log": await db.logs.find_one({"log_id": log_id}, {"_id": 0, "deleted_at": 0})}
+
+
 @api.delete("/logs/{log_id}")
 async def delete_log(log_id: str, user: dict = Depends(get_current_user)):
     res = await db.logs.update_one(
