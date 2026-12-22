@@ -7,6 +7,7 @@ import { GearSix } from "@/src/components/icons";
 import { Button, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage } from "@/src/api/client";
 import { notify } from "@/src/utils/feedback";
+import { ReminderOffer } from "@/src/components/ReminderOffer";
 import { useAuth } from "@/src/context/AuthContext";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 import { LineageActivity } from "@/src/lineages/LineageActivity";
@@ -192,6 +193,8 @@ export default function TodayScreen() {
                 <Txt variant="bodySm" color={colors.muted} style={{ marginTop: spacing.md }}>
                   Come back tomorrow, or sit with something else if you would like to. Neither is better.
                 </Txt>
+                {/* A visitor who signed up after practising lands here, not on the finish screen. */}
+                {data.growth.days === 1 ? <ReminderOffer /> : null}
               </View>
             ) : data.suggestion ? (
               <>

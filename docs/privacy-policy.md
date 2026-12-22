@@ -1,6 +1,6 @@
 ﻿# Privacy Policy — Immortal
 
-**Last updated: 3 October 2026**
+**Last updated: 22 December 2026**
 
 This policy explains what Immortal collects, why, who else can see it, and how to get it back or get rid of it. It describes what the app actually does, not what apps in general do.
 
@@ -26,7 +26,7 @@ Questions, requests, or complaints: **ashwingoyal2006@gmail.com**.
 
 | What | When | Why |
 |---|---|---|
-| Email address | Registration, or from Google if you use Google sign-in | To identify your account and let you sign in |
+| Email address | Registration, or from Google if you use Google sign-in | To identify your account, let you sign in, and send you reminder emails if you ask for them |
 | Password | Registration | Stored only as a bcrypt hash. We cannot read it or recover it |
 | Display name | Registration | Shown to other practitioners in the community |
 | Profile photo | Only if you sign in with Google, which supplies its URL | Shown on your profile |
@@ -36,7 +36,7 @@ Questions, requests, or complaints: **ashwingoyal2006@gmail.com**.
 | Comments you write on public entries | When you post them | Visible to anyone who can see that entry |
 | Practice circles you host or join, and the location you give for them | When you create or RSVP | So others can find and attend |
 | Your acceptance of the practice-circle waiver | On RSVP | To record that you accepted it |
-| Daily reminder preference and time | Settings | To schedule your local notification |
+| Daily reminder preference and time, and your time zone if you choose email reminders | After your first practice, or in Settings | To schedule the notification on your phone, or to email you at the hour you chose |
 | Lineages you record or take up, the days you log on them, and your field notes | When you create, join, log or write | Lineages and field notes are visible to other members; the days you log show as a count beside your name on that lineage |
 | Reports you send about content or people, and the people you block | When you report or block | To keep the community safe. Reports are seen only by our moderators; the person reported is not told who sent it. Blocks are never shown to the person blocked |
 
@@ -108,6 +108,7 @@ We use a small number of providers to run the app. They process data on our inst
 | **RevenueCat** | Only if you buy or restore the Inner Chamber membership. Receives your account ID and your app store purchase records, to confirm whether your membership is active. It never receives your journal or notes |
 | **Google Play / Apple App Store** | Process membership payments. We never see your card or payment details |
 | **Google** | Only if you choose Google sign-in. Google supplies your email, name, and photo URL. Google's own privacy policy governs what Google does |
+| **Our email provider** | Only if you ask for something by email, such as a daily reminder or a password reset code. Receives your email address and the message. Every reminder email has a link to stop them |
 | **Expo** | Schedules the daily reminder notification on your device. Reminders are local to your device |
 
 ### Everyone else

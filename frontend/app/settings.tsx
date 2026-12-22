@@ -16,6 +16,9 @@ import { goBack } from "@/src/utils/navigation";
 import { shareApp } from "@/src/utils/share";
 import { shortDate } from "@/src/utils/format";
 
+// A browser cannot schedule a notification, so there the reminder is an email.
+const IS_WEB = Platform.OS === "web";
+
 const TIME_PRESETS = [
   { h: 6, m: 0, label: "6:00 AM" },
   { h: 7, m: 0, label: "7:00 AM" },
@@ -30,7 +33,7 @@ export default function Settings() {
   const router = useRouter();
   const [confirmDelete, setConfirmDelete] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const { user, setUser, logout, logoutEverywhere, changePassword, isPremium, refreshPremium } = useAuth();
+  const { user, setUser, logout, logoutEverywhere, changePassword, isPremium, refreshPremium, providers } = useAuth();
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -40,9 +43,11 @@ export default function Settings() {
   const [bio, setBio] = useState(user?.bio || "");
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [remEnabled, setRemEnabled] = useState(user?.reminder_enabled ?? false);
+  const [remEnabled, setRemEnabled] = useState((IS_WEB ? user?.email_reminder_enabled : user?.reminder_enabled) ?? false);
   const [remHour, setRemHour] = useState(user?.reminder_hour ?? 8);
   const [blocked, setBlocked] = useState(false);
+  // Someone who already has it on can always turn it off.
+  const webReminders = !!providers.email_reminders || remEnabled;
   const [profileErr, setProfileErr] = useState<string | null>(null);
 
   // The reminder itself lives on the phone; the server copy only restores it
@@ -51,15 +56,22 @@ export default function Settings() {
     try {
       const res = await apiFetch<{ user: any }>("/profile/reminder", {
         method: "PATCH",
-        body: { enabled, hour, minute: 0 },
+        body: { enabled, hour, minute: 0, channel: IS_WEB ? "email" : "phone" },
       });
       setUser(res.user);
+      return true;
     } catch (e) {
-      notify("Reminder set on this phone only", errorMessage(e));
+      notify(IS_WEB ? "The reminder was not changed" : "Reminder set on this phone only", errorMessage(e));
+      return false;
     }
   };
 
   const toggleReminder = async () => {
+    if (IS_WEB) {
+      // The server sends this one, so it is only on once the server says so.
+      if (await persistReminder(!remEnabled, remHour)) setRemEnabled(!remEnabled);
+      return;
+    }
     if (!remEnabled) {
       const outcome = await requestReminderPermission();
       if (outcome === "blocked") {
@@ -79,6 +91,10 @@ export default function Settings() {
   };
 
   const chooseTime = async (h: number) => {
+    if (IS_WEB) {
+      if (await persistReminder(true, h)) setRemHour(h);
+      return;
+    }
     setRemHour(h);
     if (remEnabled) {
       await scheduleDailyReminder(h, 0, user?.path_choice);
@@ -200,7 +216,7 @@ export default function Settings() {
             <Bell size={18} color={colors.brandPrimary} weight="regular" />
             <Txt variant="label" style={{ marginLeft: spacing.sm }}>Daily reminder</Txt>
           </View>
-          <Pressable onPress={toggleReminder} accessibilityRole="switch" accessibilityLabel="Daily reminder" accessibilityState={{ checked: remEnabled }} testID="reminder-toggle" style={[styles.switch, remEnabled && styles.switchOn]}>
+          <Pressable onPress={toggleReminder} disabled={IS_WEB && !webReminders} accessibilityRole="switch" accessibilityLabel="Daily reminder" accessibilityState={{ checked: remEnabled }} testID="reminder-toggle" style={[styles.switch, remEnabled && styles.switchOn, IS_WEB && !webReminders && { opacity: 0.4 }]}>
             <View style={[styles.knob, remEnabled && styles.knobOn]} />
           </Pressable>
         </View>
@@ -222,9 +238,11 @@ export default function Settings() {
             ))}
           </View>
         ) : null}
-        {Platform.OS === "web" && remEnabled ? (
+        {IS_WEB ? (
           <Txt variant="caption" style={{ marginTop: spacing.sm }}>
-            Reminders fire on your phone — test on a device build, not the web preview.
+            {webReminders
+              ? "In the browser this is one email a day, sent only if you haven’t practised yet."
+              : "Reminders are not available in the browser yet. The phone app can send them."}
           </Txt>
         ) : null}
 

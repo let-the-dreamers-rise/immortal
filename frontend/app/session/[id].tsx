@@ -19,6 +19,7 @@ import { CaretLeft, Pause, Play, SkipForward } from "@/src/components/icons";
 import { Button, Chip, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage } from "@/src/api/client";
 import { goBack } from "@/src/utils/navigation";
+import { ReminderOffer } from "@/src/components/ReminderOffer";
 import { useAuth } from "@/src/context/AuthContext";
 import { shareApp } from "@/src/utils/share";
 import { rememberGuestPractice } from "@/src/utils/guestPractice";
@@ -346,6 +347,8 @@ export default function Session() {
               <Button label="Count today" onPress={save} loading={saving} style={{ marginTop: spacing.md }} testID="session-save" />
             </View>
           ) : null}
+
+          {counted && growth?.days === 1 ? <ReminderOffer /> : null}
 
           {counted ? (
             <View style={{ marginTop: spacing.xl }}>

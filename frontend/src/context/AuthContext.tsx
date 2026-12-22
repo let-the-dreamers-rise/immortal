@@ -23,6 +23,8 @@ export type User = {
   reminder_enabled?: boolean;
   reminder_hour?: number;
   reminder_minute?: number;
+  /** The web reminder; reminder_enabled is the phone's own. */
+  email_reminder_enabled?: boolean;
   created_at?: string;
   auth_provider?: string;
   has_password?: boolean;
@@ -31,7 +33,7 @@ export type User = {
   is_moderator?: boolean;
 };
 
-type Providers = { google: boolean; password_reset: boolean };
+type Providers = { google: boolean; password_reset: boolean; email_reminders?: boolean };
 type SessionResponse = { session_token: string; user: User };
 
 type AuthState = {
