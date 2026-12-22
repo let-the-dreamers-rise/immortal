@@ -119,6 +119,8 @@ def test_report_validation(client, user, other):
 
 def test_moderator_can_suspend(client, user, other, monkeypatch):
     monkeypatch.setenv("ADMIN_EMAILS", user["email"])
+    # Moderators need a proven address (safety.is_admin).
+    run(server.db.users.update_one({"user_id": user["user"]["user_id"]}, {"$set": {"email_verified": True}}))
     log = _share(client, other, "something awful")
     client.post("/api/reports", json={"kind": "log", "target_id": log["log_id"], "reason": "hate"}, headers=user["headers"])
 
