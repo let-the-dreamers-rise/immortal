@@ -37,6 +37,7 @@ import safety
 from localtime import client_tz, local_date, local_now
 from seed_lineages import ARCHIVE_USER, FOUNDING_LINEAGES
 from today import build_today, growth_for
+from learn_content import GLOSSARY
 from seed_data import (
     ILLUSTRATION_STYLE,
     PRACTICE_ILLUSTRATION_SUBJECT,
@@ -488,6 +489,11 @@ async def get_practice(practice_id: str):
     d["illustration_url"] = illustration_url(d["practice_id"])
     d["has_illustration"] = bool(d.get("illustration_path"))
     return {"practice": d}
+
+
+@api.get("/glossary")
+async def list_glossary():
+    return {"glossary": GLOSSARY}
 
 
 @api.get("/teachings")

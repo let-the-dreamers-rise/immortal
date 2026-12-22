@@ -9,6 +9,8 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button, Txt } from "@/src/components/ui";
+import { Landscape } from "@/src/scenery/Landscape";
+import { sceneForHour } from "@/src/scenery/scenes";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 
 // Seated, one minute, nothing to learn first.
@@ -36,9 +38,19 @@ export default function Welcome() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
+  const scene = sceneForHour(new Date().getHours());
+
   return (
+    <View style={styles.container}>
+    <Landscape
+      scene={scene}
+      veil={0.1}
+      fadeTo={colors.surface}
+      position="bottom"
+      style={{ bottom: undefined, height: 560 + insets.top }}
+    />
     <ScrollView
-      style={styles.container}
+      style={{ flex: 1 }}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xxl }]}
     >
       <Txt style={styles.glyph}>長生</Txt>
@@ -92,6 +104,7 @@ export default function Welcome() {
         </Pressable>
       </View>
     </ScrollView>
+    </View>
   );
 }
 

@@ -10,6 +10,10 @@ import { Button, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage, mediaUri } from "@/src/api/client";
 import { goBack } from "@/src/utils/navigation";
 import { StepDetailCard, type StepDetail } from "@/src/practice/StepDetail";
+import { LearnSection, type Learn } from "@/src/practice/LearnSection";
+import { Landscape } from "@/src/scenery/Landscape";
+import { Seal } from "@/src/scenery/Seal";
+import type { Scene } from "@/src/scenery/scenes";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 
 type Practice = {
@@ -29,7 +33,16 @@ type Practice = {
   safety_note?: string | null;
   illustration_url: string;
   has_illustration: boolean;
+  learn?: Learn;
 };
+
+// Stillness belongs to night and dusk, movement to dawn, the rest to day.
+function sceneFor(category: string): Scene {
+  if (["Meditation", "Internal"].includes(category)) return "night";
+  if (["Standing", "Breathwork"].includes(category)) return "dusk";
+  if (["Movement", "Qi Gong"].includes(category)) return "dawn";
+  return "day";
+}
 
 export default function PracticeDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -73,14 +86,33 @@ export default function PracticeDetail() {
           <LinearGradient colors={grad} style={StyleSheet.absoluteFill} />
           {p.has_illustration ? (
             <Image source={{ uri: mediaUri(p.illustration_url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={400} />
-          ) : null}
-          <LinearGradient colors={["rgba(26,25,24,0.15)", "rgba(26,25,24,0.55)"]} style={StyleSheet.absoluteFill} />
+          ) : (
+            <Landscape scene={sceneFor(p.category)} position="center" />
+          )}
+          <LinearGradient colors={["rgba(26,25,24,0.05)", "rgba(26,25,24,0.62)"]} style={StyleSheet.absoluteFill} />
           <Pressable accessibilityRole="button" accessibilityLabel="Back" style={[styles.back, { top: insets.top + spacing.sm }]} onPress={() => goBack(router)} testID="practice-back-button" hitSlop={10}>
             <CaretLeft size={22} color={colors.onSurfaceInverse} weight="bold" />
           </Pressable>
           <View style={styles.heroContent}>
-            <Txt variant="caption" color={colors.onSurfaceInverse} style={{ opacity: 0.85 }}>DAO TRADITION</Txt>
-            <Txt variant="display" color={colors.onSurfaceInverse} style={{ fontSize: 34, lineHeight: 38, marginTop: 2 }}>{p.title}</Txt>
+            {p.learn ? (
+              <View style={styles.nameRow}>
+                <View style={{ flex: 1 }}>
+                  <Txt style={styles.hanzi} testID="practice-hanzi">{p.learn.hanzi}</Txt>
+                  <Txt variant="caption" color={colors.onSurfaceInverse} style={{ opacity: 0.9 }}>
+                    {p.learn.pinyin.toUpperCase()}
+                  </Txt>
+                </View>
+                <Seal text="道家" size={36} />
+              </View>
+            ) : (
+              <Txt variant="caption" color={colors.onSurfaceInverse} style={{ opacity: 0.85 }}>DAO TRADITION</Txt>
+            )}
+            <Txt variant="display" color={colors.onSurfaceInverse} style={{ fontSize: 30, lineHeight: 34, marginTop: spacing.sm }}>{p.title}</Txt>
+            {p.learn ? (
+              <Txt variant="bodySm" color={colors.onSurfaceInverse} style={{ opacity: 0.9, marginTop: 4 }}>
+                {p.learn.meaning}
+              </Txt>
+            ) : null}
           </View>
         </View>
 
@@ -124,6 +156,8 @@ export default function PracticeDetail() {
             <Txt variant="caption" color={colors.brandSecondary} style={{ marginBottom: 4 }}>{p.origin_text}</Txt>
             <Txt variant="body">{p.historical_context}</Txt>
           </Section>
+
+          {p.learn ? <LearnSection learn={p.learn} /> : null}
 
           <Section label="Modern understanding">
             <Txt variant="body">{p.modern_understanding}</Txt>
@@ -196,7 +230,9 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  hero: { height: 300 },
+  hero: { height: 360 },
+  nameRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md },
+  hanzi: { fontSize: 44, lineHeight: 54, color: colors.onSurfaceInverse, letterSpacing: 4 },
   heroContent: { flex: 1, justifyContent: "flex-end", padding: spacing.xl },
   back: {
     position: "absolute",

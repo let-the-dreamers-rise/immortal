@@ -38,7 +38,7 @@ function RootNavigator() {
       // before deciding to sign up.
       // An invitation to a lineage opens its preview.
       const invited = seg0 === "lineage" && (segments as string[])[1] !== "new";
-      const open = inAuth || seg0 === "session" || seg0 === "practice" || invited;
+      const open = inAuth || seg0 === "session" || seg0 === "practice" || seg0 === "glossary" || invited;
       if (!open) router.replace("/welcome");
     } else if (!user.onboarded) {
       if (!inOnboarding) router.replace("/onboarding");
@@ -73,6 +73,7 @@ function RootNavigator() {
       <Stack.Screen name="blocked" options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="moderation" options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="stats" options={{ animation: "slide_from_right" }} />
+      <Stack.Screen name="glossary" options={{ animation: "slide_from_right" }} />
     </Stack>
   );
 }
