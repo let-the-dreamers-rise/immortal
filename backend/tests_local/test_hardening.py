@@ -118,8 +118,6 @@ def test_report_validation(client, user, other):
 
 
 def test_moderator_can_suspend(client, user, other, monkeypatch):
-    # Admin rights need a proven address; test accounts are new and unproven.
-    run(server.db.users.update_one({"email": user["email"]}, {"$set": {"email_verified": True}}))
     monkeypatch.setenv("ADMIN_EMAILS", user["email"])
     # Moderators need a proven address (safety.is_admin).
     run(server.db.users.update_one({"user_id": user["user"]["user_id"]}, {"$set": {"email_verified": True}}))

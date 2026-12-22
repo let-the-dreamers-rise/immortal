@@ -38,8 +38,6 @@ def test_signed_in_events_carry_the_account_and_are_erased_with_it(client, user)
 
 def test_stats_are_only_for_admins(client, user, monkeypatch):
     assert client.get("/api/admin/stats", headers=user["headers"]).status_code == 403
-    # Admin rights need a proven address; test accounts are new and unproven.
-    run(server.db.users.update_one({"email": user["email"]}, {"$set": {"email_verified": True}}))
     monkeypatch.setenv("ADMIN_EMAILS", user["email"])
     # Moderators need a proven address (safety.is_admin).
     run(server.db.users.update_one({"user_id": user["user"]["user_id"]}, {"$set": {"email_verified": True}}))
