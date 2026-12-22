@@ -62,11 +62,13 @@ def smtp_configured() -> bool:
     return all(os.environ.get(k) for k in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD"))
 
 
-def _send_mail(to: str, subject: str, body: str) -> None:
+def _send_mail(to: str, subject: str, body: str, headers: Optional[dict] = None) -> None:
     msg = EmailMessage()
     msg["From"] = os.environ.get("SMTP_FROM") or os.environ["SMTP_USER"]
     msg["To"] = to
     msg["Subject"] = subject
+    for name, value in (headers or {}).items():
+        msg[name] = value
     msg.set_content(body)
     port = int(os.environ.get("SMTP_PORT", "587"))
     with smtplib.SMTP(os.environ["SMTP_HOST"], port, timeout=20) as s:
@@ -186,7 +188,9 @@ def build_router(
 
     @router.get("/auth/providers")
     async def providers():
-        return {"google": bool(google_client_ids()), "password_reset": smtp_configured()}
+        import reminders  # reminders imports this module
+
+        return {"google": bool(google_client_ids()), "password_reset": smtp_configured(), "email_reminders": reminders.configured()}
 
     @router.post("/auth/google")
     async def google_id_token(body: GoogleIdTokenIn, request: Request):

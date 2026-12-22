@@ -32,6 +32,7 @@ import analytics
 import auth_extra
 import billing
 import lineages
+import reminders
 import safety
 from localtime import client_tz, local_date, local_now
 from seed_lineages import ARCHIVE_USER, FOUNDING_LINEAGES
@@ -153,6 +154,7 @@ def public_user(u: dict) -> dict:
         "reminder_enabled": u.get("reminder_enabled", False),
         "reminder_hour": u.get("reminder_hour", 8),
         "reminder_minute": u.get("reminder_minute", 0),
+        "email_reminder_enabled": u.get("email_reminder_enabled", False),
         "created_at": u.get("created_at"),
         "auth_provider": u.get("auth_provider", "email"),
         "has_password": bool(u.get("hashed_password")),
@@ -946,25 +948,6 @@ async def delete_comment(comment_id: str, user: dict = Depends(get_current_user)
 
 
 # ---------------------------------------------------------------------------
-# Daily reminder preferences (scheduled locally on device)
-# ---------------------------------------------------------------------------
-class ReminderIn(BaseModel):
-    enabled: bool
-    hour: int = Field(ge=0, le=23)
-    minute: int = Field(ge=0, le=59)
-
-
-@api.patch("/profile/reminder")
-async def set_reminder(body: ReminderIn, user: dict = Depends(get_current_user)):
-    await db.users.update_one(
-        {"user_id": user["user_id"]},
-        {"$set": {"reminder_enabled": body.enabled, "reminder_hour": body.hour, "reminder_minute": body.minute}},
-    )
-    user = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})
-    return {"user": public_user(user)}
-
-
-# ---------------------------------------------------------------------------
 # Meetups (real-world practice circles)
 # ---------------------------------------------------------------------------
 import math
@@ -1338,6 +1321,7 @@ api.include_router(
 api.include_router(billing.build_router(db, get_current_user, public_user))
 api.include_router(lineages.build_router(db, get_current_user, hidden_user_ids=lambda uid: safety.hidden_user_ids(db, uid)))
 api.include_router(safety.build_router(db, get_current_user))
+api.include_router(reminders.build_router(db, get_current_user, public_user))
 
 
 async def optional_user(authorization: Optional[str] = Header(default=None)) -> Optional[dict]:
@@ -1474,6 +1458,7 @@ INDEXES = [
     ("logs", [("user_id", 1), ("created_at", -1)], {}),
     ("logs", [("visibility", 1), ("created_at", -1)], {}),
     ("users", [("last_practised", -1)], {}),
+    ("users", "email_reminder_enabled", {}),
     ("path_progress", "user_id", {"unique": True}),
     ("blocks", [("blocker_id", 1), ("blocked_id", 1)], {"unique": True}),
     ("blocks", "blocked_id", {}),

@@ -26,6 +26,7 @@ EVENT_NAMES = {
     "practice_started",
     "practice_finished",
     "day_counted",
+    "reminder_set",
     "signup",
     "lineage_joined",
     "invite_shared",
