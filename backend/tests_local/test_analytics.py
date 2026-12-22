@@ -41,6 +41,8 @@ def test_stats_are_only_for_admins(client, user, monkeypatch):
     # Admin rights need a proven address; test accounts are new and unproven.
     run(server.db.users.update_one({"email": user["email"]}, {"$set": {"email_verified": True}}))
     monkeypatch.setenv("ADMIN_EMAILS", user["email"])
+    # Moderators need a proven address (safety.is_admin).
+    run(server.db.users.update_one({"user_id": user["user"]["user_id"]}, {"$set": {"email_verified": True}}))
     r = client.get("/api/admin/stats", headers=user["headers"])
     assert r.status_code == 200 and "visitors" in r.json()
 

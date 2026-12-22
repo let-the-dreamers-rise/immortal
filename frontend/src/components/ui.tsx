@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     minHeight: 50,
   },
-  btnLabel: { fontFamily: fonts.bodySemi, fontSize: 16, letterSpacing: 0.3 },
+  btnLabel: { fontFamily: fonts.bodySemi, fontSize: 16, letterSpacing: 0.3, textAlign: "center" },
   chip: {
     height: 36,
     borderRadius: radius.pill,
