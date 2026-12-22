@@ -14,6 +14,7 @@ import { cancelDailyReminder, requestReminderPermission, scheduleDailyReminder }
 import { colors, fonts, radius, spacing } from "@/src/theme";
 import { goBack } from "@/src/utils/navigation";
 import { shareApp } from "@/src/utils/share";
+import { shortDate } from "@/src/utils/format";
 
 const TIME_PRESETS = [
   { h: 6, m: 0, label: "6:00 AM" },
@@ -237,7 +238,7 @@ export default function Settings() {
         <Txt variant="bodySm" style={{ marginTop: spacing.xs }} testID="settings-membership-status">
           {isPremium
             ? user?.premium_expires_at
-              ? `Active. Renews or ends on ${new Date(user.premium_expires_at).toLocaleDateString()}.`
+              ? `Active. Renews or ends on ${shortDate(user.premium_expires_at)}.`
               : "Active."
             : "Not a member. The Year 2 path and unlimited lineages are part of the membership."}
         </Txt>

@@ -55,7 +55,16 @@ def clean_props(props: Dict[str, Value]) -> dict:
     out = {}
     for k, v in list(props.items())[:MAX_PROPS]:
         key = str(k)[:40]
-        out[key] = v[:MAX_VALUE] if isinstance(v, str) else v
+        if isinstance(v, bool) or v is None:
+            out[key] = v
+        elif isinstance(v, int):
+            # Mongo stores 64-bit ints; anything bigger raised and returned 500.
+            if abs(v) <= 2**53:
+                out[key] = v
+        elif isinstance(v, float):
+            out[key] = v
+        else:
+            out[key] = str(v)[:MAX_VALUE]
     return out
 
 
