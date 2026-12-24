@@ -31,7 +31,7 @@ from localtime import client_tz, resolve_tz
 
 logger = logging.getLogger("immortality.reminders")
 
-DEFAULT_APP_URL = "https://immortal-app-14903.web.app"
+DEFAULT_APP_URL = "https://live.d3i7j77mpp2ln4.amplifyapp.com"
 # A missed scheduler run is caught up within this window, never hours late.
 SEND_WINDOW = timedelta(hours=2)
 # Someone who has stopped practising stops hearing from us; it resumes by

@@ -220,14 +220,19 @@ def build_today(
     total_days: int,
     logged_today: bool,
     stage_title: str | None,
+    in_place_of: dict | None = None,
 ) -> dict:
-    """Assemble the Today payload."""
+    """Assemble the Today payload.
+
+    `in_place_of` is what the screen will ask for instead of the suggestion (a
+    course day), so that the smaller option is smaller than that.
+    """
     ph = phase_for(now.hour)
     seed = now.toordinal()
 
     suggestion = pick_suggestion(ph["phase"], practices, stage_practice_ids, seed, total_days)
     # A second, always-smaller option, so there is a way to say yes on a bad day.
-    alt = pick_alternative(ph["phase"], practices, suggestion, seed, total_days)
+    alt = pick_alternative(ph["phase"], practices, in_place_of or suggestion, seed, total_days)
 
     return {
         **ph,

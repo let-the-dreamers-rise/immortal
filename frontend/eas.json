@@ -15,14 +15,16 @@
       },
       "environment": "preview",
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://immortal-api-222482716856.us-central1.run.app"
+        "EXPO_PUBLIC_BACKEND_URL": "https://3buguipwrr3tqxveznmvpiklri0lvkep.lambda-url.us-east-1.on.aws",
+        "EXPO_PUBLIC_APP_URL": "https://live.d3i7j77mpp2ln4.amplifyapp.com"
       }
     },
     "production": {
       "autoIncrement": true,
       "environment": "production",
       "env": {
-        "EXPO_PUBLIC_BACKEND_URL": "https://immortal-api-222482716856.us-central1.run.app"
+        "EXPO_PUBLIC_BACKEND_URL": "https://3buguipwrr3tqxveznmvpiklri0lvkep.lambda-url.us-east-1.on.aws",
+        "EXPO_PUBLIC_APP_URL": "https://live.d3i7j77mpp2ln4.amplifyapp.com"
       }
     }
   },

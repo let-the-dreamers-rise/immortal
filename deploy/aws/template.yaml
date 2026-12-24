@@ -1,0 +1,96 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Immortal - API on Lambda, web app on Amplify Hosting. Steps in deploy/aws/README.md
+Parameters:
+  CodeBucket: {Type: String, Description: Bucket holding the server zip}
+  CodeKey: {Type: String, Description: Key of the server zip}
+  AdminEmails: {Type: String, Default: ""}
+  MongoUrlParameter: {Type: String, Default: /immortal/mongo_url}
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - {Effect: Allow, Principal: {Service: lambda.amazonaws.com}, Action: sts:AssumeRole}
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: read-database-address
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${MongoUrlParameter}
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties: {LogGroupName: /aws/lambda/immortal-api, RetentionInDays: 30}
+  Api:
+    Type: AWS::Lambda::Function
+    DependsOn: Logs
+    Properties:
+      FunctionName: immortal-api
+      Runtime: python3.12
+      Architectures: [x86_64]
+      Handler: run.sh
+      MemorySize: 1024
+      Timeout: 25
+      Role: !GetAtt Role.Arn
+      Code: {S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey}
+      Layers:
+        - !Sub arn:${AWS::Partition}:lambda:${AWS::Region}:753240598075:layer:LambdaAdapterLayerX86:30
+      Environment:
+        Variables:
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/bootstrap
+          AWS_LWA_PORT: "8080"
+          AWS_LWA_READINESS_CHECK_PATH: /ready
+          AWS_LWA_ASYNC_INIT: "true"
+          MONGO_URL_PARAMETER: !Ref MongoUrlParameter
+          DB_NAME: immortal
+          PUBLIC_APP_URL: !Sub https://live.${Web.DefaultDomain}
+          CORS_ORIGINS: !Sub https://live.${Web.DefaultDomain}
+          ADMIN_EMAILS: !Ref AdminEmails
+  ApiUrl:
+    Type: AWS::Lambda::Url
+    Properties: {TargetFunctionArn: !Ref Api, AuthType: NONE}
+  # Both statements are needed since October 2025.
+  AllowUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Api
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+  AllowInvokeViaUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Api
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+  Web:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: immortal
+      Platform: WEB
+      CustomRules:
+        # Screens such as /today have no file of their own: serve the app and let it route.
+        - {Source: "</^[^.]+$/>", Target: /index.html, Status: "200"}
+      CustomHeaders: |
+        customHeaders:
+          - pattern: '/_expo/**'
+            headers:
+              - key: 'Cache-Control'
+                value: 'public, max-age=31536000, immutable'
+          - pattern: '/assets/**'
+            headers:
+              - key: 'Cache-Control'
+                value: 'public, max-age=31536000, immutable'
+  WebBranch:
+    Type: AWS::Amplify::Branch
+    Properties: {AppId: !GetAtt Web.AppId, BranchName: live, Stage: PRODUCTION, EnableAutoBuild: false}
+Outputs:
+  Address: {Value: !Sub "https://live.${Web.DefaultDomain}"}
+  ApiAddress: {Value: !GetAtt ApiUrl.FunctionUrl}
+  WebAppId: {Value: !GetAtt Web.AppId}

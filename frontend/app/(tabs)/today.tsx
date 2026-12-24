@@ -16,6 +16,8 @@ import { Landscape } from "@/src/scenery/Landscape";
 import { sceneForPhase } from "@/src/scenery/scenes";
 import { Seal } from "@/src/scenery/Seal";
 import { Almanac, type AlmanacData } from "@/src/scenery/Almanac";
+import { CourseCard, CourseInvite, CourseTomorrow } from "@/src/course/CourseToday";
+import type { CourseProgress } from "@/src/course/types";
 import type { LineageActivity as Activity } from "@/src/lineages/types";
 import { lineageNudgesFor, restoreReminder, setLineageNudges } from "@/src/utils/reminders";
 
@@ -60,6 +62,8 @@ type Today = {
   growth: Growth;
   closing_line: string | null;
   almanac?: AlmanacData;
+  /** Missing from a server older than the course. */
+  course?: CourseProgress;
 };
 
 function duration(p: Practice) {
@@ -137,6 +141,9 @@ export default function TodayScreen() {
 
   const g = data?.growth;
   const scene = sceneForPhase(data?.phase);
+  const course = data?.course;
+  // Someone following the course gets its day as the one suggestion.
+  const following = !!course && course.started && !course.paused && !course.finished;
 
   return (
     <View style={styles.container}>
@@ -210,12 +217,21 @@ export default function TodayScreen() {
                 <Txt variant="bodySm" color={colors.muted} style={{ marginTop: spacing.md }}>
                   Come back tomorrow, or sit with something else if you would like to. Neither is better.
                 </Txt>
+                {following && course.done_today ? (
+                  <CourseTomorrow course={course} onPress={() => router.push("/course")} />
+                ) : following && course.next ? (
+                  <Pressable onPress={() => router.push(`/session/course-${course.next!.day}`)} style={{ marginTop: spacing.lg }} testID="today-course-still-open">
+                    <Txt variant="bodySm" color={colors.brandPrimary}>
+                      {`Day ${course.next.day} of the course is open too, if you would like it: ${course.next.title}.`}
+                    </Txt>
+                  </Pressable>
+                ) : null}
                 {/* A visitor who signed up after practising lands here, not on the finish screen. */}
                 {data.growth.days === 1 ? <ReminderOffer /> : null}
               </View>
-            ) : data.suggestion ? (
+            ) : following || data.suggestion ? (
               <>
-                <Pressable
+                {following ? <CourseCard course={course} /> : data.suggestion ? <Pressable
                   testID="today-suggestion"
                   onPress={() => router.push(`/practice/${data.suggestion!.practice_id}`)}
                   style={styles.suggestion}
@@ -238,7 +254,7 @@ export default function TodayScreen() {
                     style={{ marginTop: spacing.lg }}
                     testID="today-begin"
                   />
-                </Pressable>
+                </Pressable> : null}
 
                 {/* Always a smaller option, so there is a way to say yes on a
                     bad day rather than only a way to fail. */}
@@ -249,7 +265,7 @@ export default function TodayScreen() {
                     style={styles.alt}
                   >
                     <Txt variant="bodySm" color={colors.onSurfaceSecondary}>
-                      {lengthOf(data.alternative) < lengthOf(data.suggestion) ? "Or something smaller" : "Or instead"} —{" "}
+                      {lengthOf(data.alternative) < (following ? (course.next?.minutes ?? 5) * 60 : data.suggestion ? lengthOf(data.suggestion) : 0) ? "Or something smaller" : "Or instead"} —{" "}
                       <Txt variant="bodySm" color={colors.brandPrimary}>
                         {data.alternative.title}
                       </Txt>
@@ -263,6 +279,8 @@ export default function TodayScreen() {
                 Nothing to suggest just now.
               </Txt>
             )}
+
+            {course && !following && !course.finished ? <CourseInvite course={course} /> : null}
 
             <LineageActivity items={lineages} />
 
