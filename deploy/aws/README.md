@@ -14,11 +14,11 @@ Amazon DocumentDB is not used: it bills by the hour even when idle.
 ## Steps
 
 1. `aws login --profile NAME`
-2. Atlas: create a **Free** cluster on AWS `us-east-1` and a database user. Under
-   Network Access allow `0.0.0.0/0`: Lambda has no fixed address, so the
-   database is protected by its password and TLS alone. Use a long generated one.
-3. Save the connection string, typed at the hidden prompt so it never lands in
-   chat, git or shell history: `powershell -File deploy/aws/set-database.ps1 -Profile NAME`
+2. `atlas auth login` ([Atlas CLI](https://www.mongodb.com/docs/atlas/cli/current/install-atlas-cli/))
+3. `powershell -File deploy/aws/create-database.ps1 -Profile NAME` makes the free
+   cluster and a random password that goes straight into Parameter Store. Running it
+   again changes the password. The database accepts connections from any address,
+   because Lambda has no fixed one: the password and TLS protect it.
 4. `sh deploy/aws/build.sh OUT` makes `OUT/server.zip` and `OUT/web.zip`.
 5. Put `web.zip`, `server.zip` and `template.yaml` in one folder. Then `powershell -File deploy/aws/deploy.ps1 -Profile NAME -Release FOLDER`.
    It prints both live addresses. Run it again for each release.
@@ -36,5 +36,5 @@ server address and `EXPO_PUBLIC_APP_URL` set to the web address.
   app's files are not served by Lambda or our own CloudFront.
 - Lambda pauses between requests, so work started in the background at startup
   finishes during later requests. Run a few requests after the first deploy, then
-  check that the unique indexes exist.
+  check the indexes with `python deploy/aws/check_database.py NAME` (needs pymongo).
 - Nothing calls `/api/internal/reminders/send` yet: email reminders need SMTP and a schedule.

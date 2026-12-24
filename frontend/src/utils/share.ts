@@ -10,7 +10,7 @@ import { track } from "@/src/analytics/track";
 export const APP_URL =
   (Platform.OS === "web" && typeof window !== "undefined" && window.location?.origin) ||
   process.env.EXPO_PUBLIC_APP_URL ||
-  "https://immortal-app-14903.web.app";
+  "https://live.d3i7j77mpp2ln4.amplifyapp.com";
 
 const TEXT = "Five quiet minutes a day of Chinese Daoist practice, guided step by step. Try three breaths, no account needed:";
 
