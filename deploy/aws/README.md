@@ -36,4 +36,4 @@ Phone builds need `EXPO_PUBLIC_BACKEND_URL` and `EXPO_PUBLIC_APP_URL` set to
 - Lambda pauses between requests, so work started in the background at startup
   finishes during later requests. Run a few requests after the first deploy, then
   check that the unique indexes exist.
-- Nothing calls `/api/reminders/run` yet: email reminders need SMTP and a schedule.
+- Nothing calls `/api/internal/reminders/send` yet: email reminders need SMTP and a schedule.
