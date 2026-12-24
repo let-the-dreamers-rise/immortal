@@ -592,7 +592,9 @@ const styles = StyleSheet.create({
   },
   body: { flexGrow: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
   step: { marginTop: spacing.md, fontSize: 24, lineHeight: 34, maxWidth: 420 },
-  footer: { paddingHorizontal: spacing.xl, alignItems: "stretch" },
+  // A soft paper wash behind the timer and controls, so the foreground pine
+  // of the landscape never sits on top of the clock.
+  footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, alignItems: "stretch", backgroundColor: "rgba(247,245,240,0.85)" },
   clock: {
     fontFamily: fonts.display,
     fontSize: 56,
