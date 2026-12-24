@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check, Lock, GearSix } from "@/src/components/icons";
+import { CaretRight, Check, Lock, GearSix } from "@/src/components/icons";
 
 import { Badge, Loading, Txt } from "@/src/components/ui";
 import { apiFetch } from "@/src/api/client";
@@ -98,6 +98,20 @@ export default function PathScreen() {
               genuinely ready, not before.
             </Txt>
           </View>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/course")}
+            style={styles.course}
+            testID="path-course-link"
+          >
+            <View style={{ flex: 1 }}>
+              <Txt variant="caption" color={colors.brandSecondary}>NEW TO THIS?</Txt>
+              <Txt variant="title" style={{ fontSize: 20, marginTop: 2 }}>Twelve weeks, five minutes a day</Txt>
+              <Txt variant="bodySm" style={{ marginTop: 2 }}>A guided course from the very beginning. Its days count here too.</Txt>
+            </View>
+            <CaretRight size={18} color={colors.brandSecondary} />
+          </Pressable>
 
           <View style={styles.map}>
             {stages.map((s, i) => (
@@ -198,6 +212,16 @@ const styles = StyleSheet.create({
   hero: { height: 220, margin: spacing.xl, borderRadius: radius.lg, overflow: "hidden" },
   heroContent: { flex: 1, justifyContent: "flex-end", padding: spacing.lg },
   mapNote: { paddingHorizontal: spacing.xl, marginBottom: spacing.lg },
+  course: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    marginHorizontal: spacing.xl,
+    marginBottom: spacing.xl,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceSecondary,
+  },
   map: { paddingHorizontal: spacing.xl },
   yearBanner: { flexDirection: "row", alignItems: "center", paddingVertical: spacing.lg },
   yearLine: { flex: 1, height: 1, backgroundColor: colors.border },
