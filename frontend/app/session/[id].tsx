@@ -26,6 +26,8 @@ import { rememberGuestPractice } from "@/src/utils/guestPractice";
 import { MoveFigure } from "@/src/practice/figure/MoveFigure";
 import { moveFor } from "@/src/practice/figure/moves";
 import { StepDetailCard, type StepDetail } from "@/src/practice/StepDetail";
+import { CourseTomorrow } from "@/src/course/CourseToday";
+import { courseDayOf, type CourseProgress } from "@/src/course/types";
 import { track } from "@/src/analytics/track";
 import { Landscape } from "@/src/scenery/Landscape";
 import { sceneForHour } from "@/src/scenery/scenes";
@@ -40,7 +42,13 @@ type Practice = {
   instructions: string[];
   /** Relative length of each step; without it the time is split evenly. */
   step_weights?: number[];
-  step_details?: StepDetail[];
+  step_details?: (StepDetail | null)[];
+  /** A course day borrows its steps from several practices; this says which figure goes with each. */
+  figures?: { practice_id: string; step: number }[];
+  /** Course days only. */
+  day?: number;
+  week?: number;
+  notice?: string;
   safety_note?: string | null;
 };
 
@@ -103,6 +111,8 @@ export default function Session() {
   const [saving, setSaving] = useState(false);
   const [saveErr, setSaveErr] = useState<string | null>(null);
   const [growth, setGrowth] = useState<Growth | null>(null);
+  const courseDay = courseDayOf(id);
+  const [course, setCourse] = useState<CourseProgress | null>(null);
   const [logId, setLogId] = useState<string | null>(null);
   const [noteState, setNoteState] = useState<"idle" | "saving" | "saved">("idle");
   // The app promises five minutes, so every long set starts as its
@@ -123,11 +133,11 @@ export default function Session() {
   const load = useCallback(async () => {
     setLoadErr(null);
     try {
-      setP((await apiFetch<{ practice: Practice }>(`/practices/${id}`)).practice);
+      setP((await apiFetch<{ practice: Practice }>(courseDay ? `/course/days/${courseDay}` : `/practices/${id}`)).practice);
     } catch (e) {
       setLoadErr(errorMessage(e));
     }
-  }, [id]);
+  }, [id, courseDay]);
 
   useEffect(() => {
     load();
@@ -239,20 +249,21 @@ export default function Session() {
     setSaving(true);
     setSaveErr(null);
     try {
-      const res = await apiFetch<{ growth: Growth; log: { log_id: string } }>("/logs", {
+      const res = await apiFetch<{ growth: Growth; log: { log_id: string }; course?: CourseProgress }>("/logs", {
         method: "POST",
         body: {
           body: "",
           mood: null,
           nothing_happened: true,
           visibility: "private",
-          practice_ids: [id],
+          ...(courseDay ? { course_day: courseDay } : { practice_ids: [id] }),
           stage_order: stage ? Number(stage) : null,
           duration_seconds: Math.round(banked.current || elapsed),
         },
       });
       setGrowth(res.growth);
       setLogId(res.log?.log_id ?? null);
+      setCourse(res.course ?? null);
       setPhase("saved");
       track("day_counted", { from: "session", practice_id: id });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -354,6 +365,9 @@ export default function Session() {
               <Button label="Count today" onPress={save} loading={saving} style={{ marginTop: spacing.md }} testID="session-save" />
             </View>
           ) : null}
+
+          {/* The reason to come back: what tomorrow is. */}
+          {counted && course && (course.done_today || course.finished) ? <CourseTomorrow course={course} /> : null}
 
           {counted && growth?.days === 1 ? <ReminderOffer /> : null}
 
@@ -465,7 +479,8 @@ export default function Session() {
   }
 
   const progress = Math.min(1, elapsed / total);
-  const move = moveFor(p.practice_id, step);
+  const figure = p.figures?.[step] ?? { practice_id: p.practice_id, step };
+  const move = moveFor(figure.practice_id, figure.step);
   const detail = p.step_details?.[step];
 
   return (
@@ -479,9 +494,21 @@ export default function Session() {
             playing={phase !== "paused"}
             restartKey={`${step}-${phase === "ready" ? "preview" : "live"}`}
             showCue={!SAYS_HOW_TO_BREATHE.test(steps[step])}
-            size={height < 720 ? 120 : 170}
+            size={height < 720 || (phase === "ready" && p.notice) ? 120 : 170}
             label={`A figure showing step ${step + 1}`}
           />
+        ) : null}
+        {phase === "ready" && p.notice ? (
+          <View style={{ alignItems: "center", marginTop: spacing.md, marginBottom: spacing.sm, maxWidth: 320 }} testID="session-notice">
+            <Txt variant="caption" color={colors.brandSecondary}>{`WEEK ${p.week} · DAY ${p.day}`}</Txt>
+            <Txt variant="bodySm" center style={{ marginTop: spacing.xs }}>{p.notice}</Txt>
+            {/* Above the first step, so a caution is never below the fold. */}
+            {p.safety_note ? (
+              <Txt variant="caption" center color={colors.muted} style={{ marginTop: spacing.sm, lineHeight: 16 }} testID="session-safety">
+                {p.safety_note}
+              </Txt>
+            ) : null}
+          </View>
         ) : null}
         <Txt variant="caption" color={colors.brandSecondary} center style={move ? { marginTop: spacing.md } : undefined}>
           STEP {step + 1} OF {steps.length}
@@ -499,7 +526,7 @@ export default function Session() {
             ) : null}
           </View>
         ) : null}
-        {phase === "ready" && p.safety_note ? (
+        {phase === "ready" && p.safety_note && !p.notice ? (
           <Txt variant="caption" center color={colors.warning} style={{ marginTop: spacing.lg, maxWidth: 320 }}>
             {p.safety_note}
           </Txt>
