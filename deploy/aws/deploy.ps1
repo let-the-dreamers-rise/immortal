@@ -1,4 +1,5 @@
 # Puts one build of Immortal on AWS. Safe to run again: it updates what is there.
+# The web app is built with a stand-in server address, filled in here.
 # $Release holds server.zip and web.zip from build.sh (web.zip = the contents of web/).
 param([Parameter(Mandatory)][string]$Profile, [Parameter(Mandatory)][string]$Release, [string]$Region = "us-east-1", [string]$Stack = "immortal")
 $env:AWS_PROFILE = $Profile; $env:AWS_REGION = $Region; $env:AWS_PAGER = ""
@@ -11,28 +12,33 @@ $hash = (Get-FileHash "$Release\server.zip" -Algorithm SHA256).Hash.Substring(0,
 $key = "server-$hash.zip"
 aws s3 cp "$Release\server.zip" "s3://$bucket/$key" --only-show-errors; Check "upload server"
 
-$stacks = aws cloudformation describe-stacks --query "Stacks[].StackName" --output text; Check "list stacks"
-$isNew = ($stacks -split "\s+") -notcontains $Stack
-$params = @("CodeBucket=$bucket", "CodeKey=$key")
-if ($isNew) {
-  $bytes = New-Object byte[] 32
-  $rng = [Security.Cryptography.RandomNumberGenerator]::Create(); $rng.GetBytes($bytes); $rng.Dispose()
-  $params += "OriginSecret=" + (($bytes | ForEach-Object { $_.ToString("x2") }) -join "")
-}
-aws cloudformation deploy --stack-name $Stack --template-file "$Release\template.yaml" --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --parameter-overrides $params; Check "deploy"
+aws cloudformation deploy --stack-name $Stack --template-file "$Release\template.yaml" --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --parameter-overrides "CodeBucket=$bucket" "CodeKey=$key"; Check "deploy"
 function Output-Of($name) { aws cloudformation describe-stacks --stack-name $Stack --query "Stacks[0].Outputs[?OutputKey=='$name'].OutputValue" --output text }
-$address = Output-Of "Address"; $site = Output-Of "SiteBucket"; $cdn = Output-Of "DistributionId"
-if ($isNew) {
-  # The server needs its own public address, which only exists now.
-  aws cloudformation deploy --stack-name $Stack --template-file "$Release\template.yaml" --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --parameter-overrides "PublicAppUrl=$address"; Check "set address"
+$address = Output-Of "Address"; $api = (Output-Of "ApiAddress").TrimEnd("/"); $app = Output-Of "WebAppId"
+
+$zip = Join-Path ([IO.Path]::GetTempPath()) ("immortal-web-" + [guid]::NewGuid() + ".zip")
+Copy-Item "$Release\web.zip" $zip
+# Edited inside the zip: PowerShell 5's Compress-Archive writes backslash paths, which break on Amplify.
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$archive = [IO.Compression.ZipFile]::Open($zip, "Update"); $filled = 0
+foreach ($name in @($archive.Entries | Where-Object { $_.FullName -match "\.(js|html)$" } | ForEach-Object { $_.FullName })) {
+  $entry = $archive.GetEntry($name)
+  $reader = New-Object IO.StreamReader($entry.Open(), (New-Object Text.UTF8Encoding $false)); $text = $reader.ReadToEnd(); $reader.Dispose()
+  $new = $text.Replace("https://immortal-api.invalid", $api).Replace("https://immortal-app-14903.web.app", $address)
+  if ($new -ne $text) {
+    if ($text.Contains("https://immortal-api.invalid")) { $filled++ }
+    $entry.Delete()
+    $writer = New-Object IO.StreamWriter($archive.CreateEntry($name).Open(), (New-Object Text.UTF8Encoding $false)); $writer.Write($new); $writer.Dispose()
+  }
 }
-$web = Join-Path ([IO.Path]::GetTempPath()) ("immortal-web-" + [guid]::NewGuid())
-Expand-Archive "$Release\web.zip" $web
-$index = "$web\index.html"
-[IO.File]::WriteAllText($index, [IO.File]::ReadAllText($index).Replace("https://immortal-app-14903.web.app", $address))
-# Files with a hash in their name never change; the page itself is always checked again.
-aws s3 cp $web "s3://$site" --recursive --exclude "*" --include "_expo/*" --include "assets/*" --cache-control "public,max-age=31536000,immutable" --only-show-errors; Check "upload app files"
-aws s3 cp $web "s3://$site" --recursive --exclude "_expo/*" --exclude "assets/*" --cache-control "no-cache" --only-show-errors; Check "upload page"
-Remove-Item -Recurse -Force $web
-aws cloudfront create-invalidation --distribution-id $cdn --paths "/index.html" "/" --query "Invalidation.Status" --output text; Check "refresh"
-Write-Host "LIVE: $address"
+$archive.Dispose()
+if ($filled -eq 0) { Write-Host "FAILED: web.zip has no stand-in server address; build it with build.sh"; exit 1 }
+$job = aws amplify create-deployment --app-id $app --branch-name live --output json | ConvertFrom-Json; Check "web release"
+Invoke-WebRequest -UseBasicParsing -Method Put -InFile $zip -ContentType "application/zip" -Uri $job.zipUploadUrl | Out-Null
+Remove-Item $zip
+aws amplify start-deployment --app-id $app --branch-name live --job-id $job.jobId --query "jobSummary.status" --output text; Check "start web release"
+do { Start-Sleep 3; $state = aws amplify get-job --app-id $app --branch-name live --job-id $job.jobId --query "job.summary.status" --output text } while ($state -in "PENDING", "PROVISIONING", "RUNNING")
+Write-Host "Web release: $state"
+if ($state -ne "SUCCEED") { exit 1 }
+Write-Host "WEB: $address"
+Write-Host "SERVER: $api"

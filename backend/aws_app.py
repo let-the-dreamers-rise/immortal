@@ -1,17 +1,15 @@
-"""Entry point for AWS Lambda: the same app, behind CloudFront.
+"""Entry point for AWS Lambda, called through its function URL.
 
-CloudFront is the only intended caller. It adds a shared secret and the
-visitor's own address (deploy/aws/template.yaml), so:
-- requests that go straight to the Lambda address are refused, and
-- server.client_ip, which trusts X-Forwarded-For, gets the real visitor and
-  one person hitting the sign-in limit cannot lock out everyone else.
+server.client_ip trusts the last X-Forwarded-For entry. Here that is replaced
+with the address AWS itself saw, which the Lambda Web Adapter passes along in
+x-amzn-request-context (it overwrites anything a caller puts there). So one
+person hitting the sign-in limit can't lock out others or dodge it.
 """
 
-import hmac
+import json
 import os
 
-SECRET_HEADER = b"x-origin-secret"
-VISITOR_HEADER = b"x-viewer-ip"
+CONTEXT_HEADER = b"x-amzn-request-context"
 READY_PATH = "/ready"
 
 
@@ -30,28 +28,26 @@ load_database_address()
 from server import app as api  # noqa: E402  (needs MONGO_URL)
 
 
-async def _plain(send, status: int, text: bytes) -> None:
-    await send({"type": "http.response.start", "status": status, "headers": [(b"content-type", b"text/plain")]})
-    await send({"type": "http.response.body", "body": text})
+def caller_address(headers: dict) -> bytes:
+    try:
+        return json.loads(headers[CONTEXT_HEADER])["http"]["sourceIp"].encode()
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return b"unknown"
 
 
-class BehindCloudFront:
+class LambdaCallerAddress:
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
-        if scope["path"] == READY_PATH:  # asked by the Lambda adapter while starting
-            return await _plain(send, 200, b"ready")
-        headers = dict(scope["headers"])
-        expected = os.environ.get("ORIGIN_SECRET", "").encode()
-        if not expected or not hmac.compare_digest(headers.get(SECRET_HEADER, b""), expected):
-            return await _plain(send, 403, b"Forbidden")
-        drop = {SECRET_HEADER, VISITOR_HEADER, b"x-forwarded-for"}
-        kept = [(k, v) for k, v in scope["headers"] if k not in drop]
-        kept.append((b"x-forwarded-for", headers.get(VISITOR_HEADER, b"") or b"unknown"))
-        await self.app({**scope, "headers": kept}, receive, send)
+        if scope["path"] == READY_PATH:  # asked by the adapter while starting
+            await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"text/plain")]})
+            return await send({"type": "http.response.body", "body": b"ready"})
+        address = caller_address(dict(scope["headers"]))
+        kept = [(k, v) for k, v in scope["headers"] if k != b"x-forwarded-for"]
+        await self.app({**scope, "headers": [*kept, (b"x-forwarded-for", address)]}, receive, send)
 
 
-app = BehindCloudFront(api)
+app = LambdaCallerAddress(api)

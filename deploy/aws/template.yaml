@@ -1,10 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: Immortal - web app and API behind one CloudFront address. Steps in deploy/aws/README.md
+Description: Immortal - API on Lambda, web app on Amplify Hosting. Steps in deploy/aws/README.md
 Parameters:
   CodeBucket: {Type: String, Description: Bucket holding the server zip}
   CodeKey: {Type: String, Description: Key of the server zip}
-  OriginSecret: {Type: String, NoEcho: true, MinLength: 32}
-  PublicAppUrl: {Type: String, Default: ""}
   AdminEmails: {Type: String, Default: ""}
   MongoUrlParameter: {Type: String, Default: /immortal/mongo_url}
 Resources:
@@ -50,14 +48,13 @@ Resources:
           AWS_LWA_ASYNC_INIT: "true"
           MONGO_URL_PARAMETER: !Ref MongoUrlParameter
           DB_NAME: immortal
-          ORIGIN_SECRET: !Ref OriginSecret
-          PUBLIC_APP_URL: !Ref PublicAppUrl
-          CORS_ORIGINS: !Ref PublicAppUrl
+          PUBLIC_APP_URL: !Sub https://live.${Web.DefaultDomain}
+          CORS_ORIGINS: !Sub https://live.${Web.DefaultDomain}
           ADMIN_EMAILS: !Ref AdminEmails
   ApiUrl:
     Type: AWS::Lambda::Url
     Properties: {TargetFunctionArn: !Ref Api, AuthType: NONE}
-  # Both statements are needed since October 2025. aws_app.py refuses callers without the secret.
+  # Both statements are needed since October 2025.
   AllowUrl:
     Type: AWS::Lambda::Permission
     Properties:
@@ -72,91 +69,28 @@ Resources:
       Action: lambda:InvokeFunction
       Principal: "*"
       InvokedViaFunctionUrl: true
-  Site:
-    Type: AWS::S3::Bucket
+  Web:
+    Type: AWS::Amplify::App
     Properties:
-      PublicAccessBlockConfiguration:
-        {BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true}
-  SiteAccess:
-    Type: AWS::CloudFront::OriginAccessControl
-    Properties:
-      OriginAccessControlConfig:
-        {Name: !Sub "${AWS::StackName}-site", OriginAccessControlOriginType: s3, SigningBehavior: always, SigningProtocol: sigv4}
-  SitePolicy:
-    Type: AWS::S3::BucketPolicy
-    Properties:
-      Bucket: !Ref Site
-      PolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal: {Service: cloudfront.amazonaws.com}
-            Action: s3:GetObject
-            Resource: !Sub ${Site.Arn}/*
-            Condition:
-              StringEquals:
-                AWS:SourceArn: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Cdn}
-  # Screens such as /today have no file of their own: serve the app and let it route.
-  PagesFunction:
-    Type: AWS::CloudFront::Function
-    Properties:
-      Name: !Sub ${AWS::StackName}-pages
-      AutoPublish: true
-      FunctionConfig: {Comment: Serve the app for page addresses, Runtime: cloudfront-js-2.0}
-      FunctionCode: |
-        function handler(event) {
-          var request = event.request;
-          var last = request.uri.split('/').pop();
-          if (last.indexOf('.') === -1) request.uri = '/index.html';
-          return request;
-        }
-  VisitorFunction:
-    Type: AWS::CloudFront::Function
-    Properties:
-      Name: !Sub ${AWS::StackName}-visitor
-      AutoPublish: true
-      FunctionConfig: {Comment: Tell the server who is calling, Runtime: cloudfront-js-2.0}
-      FunctionCode: |
-        function handler(event) {
-          event.request.headers['x-viewer-ip'] = { value: event.viewer.ip };
-          return event.request;
-        }
-  Cdn:
-    Type: AWS::CloudFront::Distribution
-    Properties:
-      DistributionConfig:
-        Enabled: true
-        Comment: Immortal
-        HttpVersion: http2and3
-        DefaultRootObject: index.html
-        Origins:
-          - Id: site
-            DomainName: !GetAtt Site.RegionalDomainName
-            OriginAccessControlId: !Ref SiteAccess
-            S3OriginConfig: {OriginAccessIdentity: ""}
-          - Id: api
-            DomainName: !Select [2, !Split ["/", !GetAtt ApiUrl.FunctionUrl]]
-            CustomOriginConfig: {OriginProtocolPolicy: https-only, OriginSSLProtocols: [TLSv1.2]}
-            OriginCustomHeaders:
-              - {HeaderName: X-Origin-Secret, HeaderValue: !Ref OriginSecret}
-        DefaultCacheBehavior:
-          TargetOriginId: site
-          ViewerProtocolPolicy: redirect-to-https
-          Compress: true
-          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6 # Managed-CachingOptimized
-          FunctionAssociations:
-            - {EventType: viewer-request, FunctionARN: !GetAtt PagesFunction.FunctionARN}
-        CacheBehaviors:
-          - PathPattern: /api/*
-            TargetOriginId: api
-            ViewerProtocolPolicy: https-only
-            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
-            Compress: true
-            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
-            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
-            FunctionAssociations:
-              - {EventType: viewer-request, FunctionARN: !GetAtt VisitorFunction.FunctionARN}
+      Name: immortal
+      Platform: WEB
+      CustomRules:
+        # Screens such as /today have no file of their own: serve the app and let it route.
+        - {Source: "</^[^.]+$/>", Target: /index.html, Status: "200"}
+      CustomHeaders: |
+        customHeaders:
+          - pattern: '/_expo/**'
+            headers:
+              - key: 'Cache-Control'
+                value: 'public, max-age=31536000, immutable'
+          - pattern: '/assets/**'
+            headers:
+              - key: 'Cache-Control'
+                value: 'public, max-age=31536000, immutable'
+  WebBranch:
+    Type: AWS::Amplify::Branch
+    Properties: {AppId: !GetAtt Web.AppId, BranchName: live, Stage: PRODUCTION, EnableAutoBuild: false}
 Outputs:
-  Address: {Value: !Sub "https://${Cdn.DomainName}"}
-  SiteBucket: {Value: !Ref Site}
-  DistributionId: {Value: !Ref Cdn}
+  Address: {Value: !Sub "https://live.${Web.DefaultDomain}"}
+  ApiAddress: {Value: !GetAtt ApiUrl.FunctionUrl}
+  WebAppId: {Value: !GetAtt Web.AppId}
