@@ -36,6 +36,7 @@ import reminders
 import safety
 from localtime import client_tz, local_date, local_now
 from seed_lineages import ARCHIVE_USER, FOUNDING_LINEAGES
+import course
 from today import build_today, growth_for
 from learn_content import GLOSSARY
 from seed_data import (
@@ -607,7 +608,53 @@ async def today(user: dict = Depends(get_current_user), tz: tzinfo = Depends(cli
         stage_title=(stage or {}).get("title"),
     )
     payload["stage_order"] = (stage or {}).get("order")
+    payload["course"] = course.progress(await course_dates(uid), payload["date"], bool(user.get("course_paused")))
     return payload
+
+
+# ---------------------------------------------------------------------------
+# The twelve-week course
+# ---------------------------------------------------------------------------
+async def course_dates(user_id: str) -> dict:
+    """{course day: first date practised}, read from the member's own logs."""
+    logs = await db.logs.find(
+        {"user_id": user_id, "deleted_at": None, "course_day": {"$gt": 0}}, {"_id": 0, "course_day": 1, "date": 1}
+    ).to_list(5000)
+    return course.first_dates(logs)
+
+
+@api.get("/course")
+async def get_course(user: dict = Depends(get_current_user), tz: tzinfo = Depends(client_tz)):
+    done = await course_dates(user["user_id"])
+    today_str = local_now(tz).strftime("%Y-%m-%d")
+    return {
+        "progress": course.progress(done, today_str, bool(user.get("course_paused"))),
+        "weeks": course.outline(done),
+    }
+
+
+@api.get("/course/days/{day}")
+async def get_course_day(day: int, user: dict = Depends(get_current_user), tz: tzinfo = Depends(client_tz)):
+    if not course.valid_day(day):
+        raise HTTPException(status_code=404, detail="There is no such day in the course.")
+    done = await course_dates(user["user_id"])
+    return {
+        "practice": course.day_session(day),
+        # A later day can be read ahead of time; it just does not count yet.
+        "open": course.accepts(done, day, local_now(tz).strftime("%Y-%m-%d")),
+        "done_on": done.get(day),
+    }
+
+
+class CoursePauseIn(BaseModel):
+    paused: bool
+
+
+@api.post("/course/pause")
+async def pause_course(body: CoursePauseIn, user: dict = Depends(get_current_user)):
+    """Take the course off Today, or put it back. The place in it is kept."""
+    await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"course_paused": body.paused}})
+    return {"ok": True, "paused": body.paused}
 
 
 @api.get("/path/stages")
@@ -734,6 +781,8 @@ class LogIn(BaseModel):
     visibility: str = "private"  # private | public
     # Seconds spent in a guided session, when the log comes from one.
     duration_seconds: Optional[int] = Field(default=None, ge=0, le=6 * 3600)
+    # Which day of the twelve-week course this was, if it was one.
+    course_day: Optional[int] = Field(default=None, ge=1, le=course.TOTAL_DAYS)
 
 
 async def practice_dates(user_id: str) -> set:
@@ -788,20 +837,32 @@ async def create_log(body: LogIn, user: dict = Depends(get_current_user), tz: tz
     if body.visibility == "public" and not (body.body or "").strip():
         raise HTTPException(status_code=400, detail="Write something before sharing with the community.")
     now = now_utc()
+    today_str = local_date(now, tz)
+    practice_ids = [p[:80] for p in body.practice_ids]
+    course_day = body.course_day
+    if course_day is not None:
+        # The server knows what each course day contains; the app only says
+        # which day it was.
+        practice_ids = course.practices_in(course_day)
+        if not course.accepts(await course_dates(user["user_id"]), course_day, today_str):
+            # Still a day of practice, just not a new day of the course.
+            course_day = None
     log = {
         "log_id": "log_" + uuid.uuid4().hex[:12],
         "user_id": user["user_id"],
         "body": (body.body or "").strip(),
         "mood": body.mood,
         "nothing_happened": body.nothing_happened,
-        "practice_ids": [p[:80] for p in body.practice_ids],
+        "practice_ids": practice_ids,
         "stage_order": body.stage_order,
         "visibility": body.visibility,
         "duration_seconds": body.duration_seconds,
         "created_at": now,
-        "date": local_date(now, tz),
+        "date": today_str,
         "deleted_at": None,
     }
+    if course_day is not None:
+        log["course_day"] = course_day
     await db.logs.insert_one(dict(log))
     # A stage counts a day whenever one of its practices is done, from
     # wherever it was started (Today, the library, the stage page).
@@ -811,7 +872,12 @@ async def create_log(body: LogIn, user: dict = Depends(get_current_user), tz: tz
         await bump_stage_checkin(user["user_id"], order, log["date"])
     await refresh_practice_summary(user["user_id"])
     log.pop("deleted_at", None)
-    return {"log": log, "growth": growth_for(len(await practice_dates(user["user_id"])))}
+    out = {"log": log, "growth": growth_for(len(await practice_dates(user["user_id"])))}
+    if body.course_day is not None:
+        if user.get("course_paused"):
+            await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"course_paused": False}})
+        out["course"] = course.progress(await course_dates(user["user_id"]), today_str)
+    return out
 
 
 async def enrich_logs(docs: List[dict]) -> List[dict]:

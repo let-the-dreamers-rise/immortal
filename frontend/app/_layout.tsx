@@ -73,6 +73,7 @@ function RootNavigator() {
       <Stack.Screen name="blocked" options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="moderation" options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="stats" options={{ animation: "slide_from_right" }} />
+      <Stack.Screen name="course" options={{ animation: "slide_from_right" }} />
       <Stack.Screen name="glossary" options={{ animation: "slide_from_right" }} />
     </Stack>
   );
