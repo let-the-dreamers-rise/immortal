@@ -1,7 +1,7 @@
 // Movements as short loops of poses, and which movement goes with each step
 // of each practice. A step with no entry (diet, sleep, seasonal living) shows
 // no figure, because there is nothing to watch.
-import type { Focus, Pose } from "./geometry";
+import { blendFocus, combine, type Focus, type Pose } from "./geometry";
 import * as P from "./poses";
 
 export type Key = {
@@ -10,10 +10,13 @@ export type Key = {
   secs: number;
   /** A word shown under the figure while this pose is reached, e.g. "Breathe in". */
   cue?: string;
+  /** The body flows through this pose without stopping. */
+  through?: boolean;
 };
 export type Move = readonly Key[];
 
 const k = (pose: Pose, secs: number, cue?: string): Key => ({ pose, secs, cue });
+const via = (pose: Pose, secs: number, cue?: string): Key => ({ pose, secs, cue, through: true });
 const at = (pose: Pose, focus: Focus, glow: number, along = 0): Pose => ({ ...pose, focus, glow, along });
 
 /** A breath cycle: attention brightens on the in-breath and settles on the out-breath. */
@@ -29,31 +32,81 @@ function travel(pose: Pose, focus: Focus, upCue: string, downCue?: string, secs 
     : [k(at(pose, focus, 0.9, 0), 1), k(at(pose, focus, 0.9, 1), secs, upCue)];
 }
 
-const walk: Move = [k(P.walkA, 0.6), k(P.walkB, 0.6)];
-const walkAt = (focus: Focus, glow = 0.8): Move => [k(at(P.walkA, focus, glow), 0.6), k(at(P.walkB, focus, glow), 0.6)];
+/** One step of a slow walk: the foot lands, then the other swings past it. */
+const stepOf = (n: number, cue?: string, dress = (p: Pose) => p): Move =>
+  n % 2 ? [via(dress(P.stepLeft), 0.45, cue), via(dress(P.passRight), 0.45, cue)] : [via(dress(P.stepRight), 0.45, cue), via(dress(P.passLeft), 0.45, cue)];
+const walk: Move = [...stepOf(1), ...stepOf(2)];
+const walkAt = (focus: Focus, glow = 0.8): Move => [1, 2].flatMap((n) => stepOf(n, undefined, (p) => at(p, focus, glow)));
+const counted = (word: string, n: number): Move => Array.from({ length: n }, (_, i) => stepOf(i + 1, `${word} ${i + 1}`)).flat();
 
 export const MOVES = {
   standSoft: still(P.standSoft),
   handsOnBelly: breath(P.handsOnBelly, "dantian", 4, 5),
   neckRoll: [k(P.lookLeft, 2.5), k(P.standSoft, 2), k(P.lookRight, 2.5), k(P.standSoft, 2), k(P.shrugUp, 1.5), k(P.standSoft, 1.5)],
-  foldSlow: [k(P.standWide, 2), k(P.halfFold, 3), k(P.fold, 3), k(P.halfFold, 3), k(P.standWide, 3)],
-  stretchFlow: [k(P.standWide, 2), k(P.armsUp, 3, "Breathe in"), k(P.deerLeft, 3, "Breathe out"), k(P.armsUp, 3, "Breathe in"), k(P.deerRight, 3, "Breathe out")],
+  foldSlow: [k(P.sideStand, 2), via(P.halfFold, 3), k(P.softFold, 3), k(P.softFold, 2), via(P.halfFold, 3), k(P.sideStand, 3)],
+  stretchFlow: [k(P.standWide, 2), via(P.armsOut, 1.5, "Breathe in"), k(P.holdUpAhead, 1.5, "Breathe in"), k(P.deerLeft, 3, "Breathe out"), k(P.holdUpAhead, 3, "Breathe in"), k(P.deerRight, 3, "Breathe out"), via(P.armsOut, 2)],
 
-  holdHeavens: [k(P.standWide, 2), k(P.palmsAtChest, 2.5, "Breathe in"), k(P.armsUp, 2.5), k(P.standWide, 4, "Breathe out")],
-  drawBow: [k(P.horse, 2), k(P.bowLeft, 3, "Draw left"), k(P.horse, 2), k(P.bowRight, 3, "Draw right")],
-  separate: [k(P.standWide, 2), k(P.separateLeft, 3, "Left hand up"), k(P.standWide, 2), k(P.separateRight, 3, "Right hand up")],
-  wiseOwl: [k(P.standWide, 2), k(P.lookLeft, 3, "Turn on the out-breath"), k(P.standWide, 2.5), k(P.lookRight, 3, "Turn on the out-breath"), k(P.standWide, 2.5)],
-  swayTail: [k(P.horse, 2), k(P.swayLeft, 3), k(P.horse, 2), k(P.swayRight, 3)],
-  reachFeet: [k(P.standWide, 2), k(P.armsUp, 2.5), k(P.halfFold, 2.5), k(P.fold, 2.5), k(P.halfFold, 2.5), k(P.standWide, 2.5)],
-  punch: [k(P.horse, 2), k(P.punchLeft, 1.4, "Left"), k(P.horse, 1.6), k(P.punchRight, 1.4, "Right"), k(P.horse, 1.6)],
-  heels: [k(P.stand, 1), k(P.heelsUp, 1, "Rise"), k(P.stand, 0.5, "Drop")],
+  holdHeavens: [
+    k(P.cradle, 1.2),
+    via(P.liftChest, 1.6, "Breathe in"),
+    via(P.turnPalms, 1.1, "Turn the palms"),
+    k(P.holdUp, 1.6, "Press up"),
+    k(P.holdUpAhead, 1.4, "Look ahead, stretch"),
+    via(P.armsOut, 2, "Breathe out"),
+    k(P.cradle, 2, "Breathe out"),
+  ],
+  drawBow: [k(P.wristsCrossed, 2, "Cross the wrists"), k(P.bowLeft, 2.8, "Draw left"), k(P.bowLeft, 1), k(P.wristsCrossed, 2.2, "Return"), k(P.bowRight, 2.8, "Draw right"), k(P.bowRight, 1)],
+  separate: [
+    k(P.palmsUp, 1.8, "Together"),
+    via(P.partLeft, 1.5, "Left hand up"),
+    k(P.separateLeft, 1.8, "Left hand up"),
+    k(P.separateLeft, 0.8),
+    via(P.partLeft, 1.5, "Together"),
+    k(P.palmsUp, 1.5, "Together"),
+    via(P.partRight, 1.5, "Right hand up"),
+    k(P.separateRight, 1.8, "Right hand up"),
+    k(P.separateRight, 0.8),
+    via(P.partRight, 1.5, "Together"),
+  ],
+  wiseOwl: [k(P.owlStand, 2.5, "Centre"), k(P.owlLeft, 3, "Breathe out, turn"), k(P.owlLeft, 1.2), k(P.owlStand, 2.8, "Centre"), k(P.owlRight, 3, "Breathe out, turn"), k(P.owlRight, 1.2)],
+  swayTail: [
+    k(P.horseHandsOnThighs, 1.8, "Rise"),
+    via(P.swayRight, 1.8, "Lean right"),
+    via(P.swayLow, 1.8, "Circle down"),
+    via(P.swayLeft, 1.8, "Up the left"),
+    k(P.horseHandsOnThighs, 1.8, "Rise"),
+    via(P.swayLeft, 1.8, "Lean left"),
+    via(P.swayLow, 1.8, "Circle down"),
+    via(P.swayRight, 1.8, "Up the right"),
+  ],
+  reachFeet: [
+    k(P.reachUp, 1.6, "Reach up"),
+    via(P.palmsToChest, 1.6, "Down the front"),
+    via(P.underArms, 1.1, "Under the arms"),
+    via(P.downBack, 1.1, "Down the back"),
+    via(P.downLegs, 1.4, "Down the legs"),
+    k(P.holdFeet, 1.6, "To the feet"),
+    k(P.holdFeet, 1),
+    via(P.sweepUp, 1.7, "Sweep up"),
+  ],
+  punch: [
+    k(P.fistsAtWaist, 1.2, "Fists at the waist"),
+    k(P.punchLeft, 1.6, "Punch left"),
+    k(P.openLeft, 0.7, "Open"),
+    k(P.punchLeft, 0.7, "Grip"),
+    k(P.fistsAtWaist, 1.4, "Draw back"),
+    k(P.punchRight, 1.6, "Punch right"),
+    k(P.openRight, 0.7, "Open"),
+    k(P.punchRight, 0.7, "Grip"),
+  ],
+  heels: [k(P.heelsDown, 1.2), k(P.heelsUp, 1.6, "Rise"), k(P.heelsUp, 1, "Hold"), k(P.heelsDown, 0.35, "Drop")],
 
-  tiger: [k(P.standWide, 2), k(P.tigerReach, 2.5), k(P.tigerDown, 2.5), k(P.standWide, 2)],
-  deer: [k(P.standWide, 2), k(P.deerLeft, 3), k(P.standWide, 2), k(P.deerRight, 3)],
+  tiger: [k(P.tigerStand, 2), k(P.tigerReach, 2.5), k(P.tigerDown, 2.5), k(P.tigerStand, 2)],
+  deer: [k(P.standWide, 1.4), via(P.palmsAtChest, 1.4), k(P.deerLeft, 2), via(P.palmsAtChest, 1.4), k(P.standWide, 1.4), via(P.palmsAtChest, 1.4), k(P.deerRight, 2), via(P.palmsAtChest, 1.4)],
   bear: [k(P.bearLeft, 3), k(P.bearRight, 3)],
-  monkey: [k(P.stand, 1.2), k(P.monkeyLeft, 1.2), k(P.stand, 1.2), k(P.monkeyRight, 1.2)],
-  crane: [k(P.stand, 2), k(P.craneLeft, 3), k(P.stand, 2), k(P.craneRight, 3)],
-  frolic: [k(P.tigerReach, 2), k(P.deerLeft, 2), k(P.bearRight, 2), k(P.monkeyLeft, 1.5), k(P.craneLeft, 2.5), k(P.stand, 2)],
+  monkey: [k(P.monkeyStand, 1.2), k(P.monkeyLeft, 1.2), k(P.monkeyStand, 1.2), k(P.monkeyRight, 1.2)],
+  crane: [k(P.stand, 2), k(P.craneLeft, 2.5), k(P.craneLeft, 1), k(P.stand, 2), k(P.craneRight, 2.5), k(P.craneRight, 1)],
+  frolic: [via(P.palmsAtChest, 1.5), k(P.tigerReach, 1.5), k(P.deerLeft, 2), k(P.bearRight, 2), k(P.monkeyLeft, 1.5), k(P.craneLeft, 2.5), k(P.stand, 2)],
 
   standWide: still(P.standWide),
   holdBall: [k(P.standWide, 2), k(P.holdBall, 3), k(P.holdBall, 6)],
@@ -72,7 +125,7 @@ export const MOVES = {
   orbitUp: travel(P.seated, "spine", "Up the back", undefined, 5),
   orbitFull: travel(P.seated, "spine", "Up the back", "Down the front", 5),
 
-  armTrace: [k(at(P.palmsAtChest, "arms", 0.9, 0), 1), k(at({ ...P.bowLeft, drop: 6 }, "arms", 0.9, 1), 5, "Along the arm"), k(at(P.standSoft, "arms", 0.3, 0), 3)],
+  armTrace: [k(at(P.palmsAtChest, "arms", 0.9, 0), 1), k(at(P.armOffered, "arms", 0.9, 1), 5, "Along the arm"), k(at(P.standSoft, "arms", 0.3, 0), 3)],
   armBreath: [k(P.standSoft, 2), k(P.palmsAtChest, 4, "Breathe in"), k(P.standSoft, 5, "Breathe out")],
 
   mouth: [k(at(P.seated, "mouth", 0.8), 2), k(at(P.seated, "mouth", 0.4), 2)],
@@ -84,24 +137,18 @@ export const MOVES = {
   eyesCover: breath(P.seatedEyes, "eyes", 4, 5),
   lookFar: [k(at(P.seated, "eyes", 0.8), 3, "Look far"), k(at(P.seated, "eyes", 0.4), 3)],
   owl: [k(P.seated, 2), k(P.seatedOwlLeft, 3, "Out-breath, turn"), k(P.seated, 3, "In-breath, centre"), k(P.seatedOwlRight, 3, "Out-breath, turn"), k(P.seated, 3, "In-breath, centre")],
-  dropShoulders: [k({ ...P.seated, shrug: 1 }, 2), k(P.seated, 3, "Let them drop")],
+  dropShoulders: [k(P.seatedShrug, 2), k(P.seated, 3, "Let them drop")],
   threeBreaths: [...breath(P.seatedBelly, "dantian", 4, 6), ...breath(P.seatedBelly, "dantian", 4, 6), ...breath(P.seatedBelly, "dantian", 4, 6)],
 
   walk,
   walkSoles: walkAt("soles"),
   walkEyes: walkAt("eyes", 0.7),
-  walkBreath44: [
-    ...[1, 2, 3, 4].map((n) => k(n % 2 ? P.walkA : P.walkB, 0.6, `In ${n}`)),
-    ...[1, 2, 3, 4].map((n) => k(n % 2 ? P.walkA : P.walkB, 0.6, `Out ${n}`)),
-  ],
-  walkBreath46: [
-    ...[1, 2, 3, 4].map((n) => k(n % 2 ? P.walkA : P.walkB, 0.6, `In ${n}`)),
-    ...[1, 2, 3, 4, 5, 6].map((n) => k(n % 2 ? P.walkA : P.walkB, 0.6, `Out ${n}`)),
-  ],
-  transitKnees: [k(P.stand, 2, "Locked"), k(P.standSoft, 2, "Soft"), k(P.standSoft, 2)],
+  walkBreath44: [...counted("In", 4), ...counted("Out", 4)],
+  walkBreath46: [...counted("In", 4), ...counted("Out", 6)],
+  transitKnees: [k(P.standLocked, 2, "Locked"), k(P.standSoft, 2, "Soft"), k(P.standSoft, 2)],
   transitTall: [k(P.standSoft, 2), k(at(P.standSoft, "crown", 0.9), 3, "Crown lifts"), k(at(P.standSoft, "crown", 0.3), 3)],
   transitShoulders: [k(P.shrugUp, 2), k(at(P.standSoft, "dantian", 0.8), 3, "Breathe into the belly")],
-  transitSway: [k({ ...P.standSoft, tilt: -3 }, 2), k({ ...P.standSoft, tilt: 3 }, 2)],
+  transitSway: [k(P.transitLeft, 2), k(P.transitRight, 2)],
 } satisfies Record<string, Move>;
 
 export type MoveId = keyof typeof MOVES;
@@ -134,6 +181,65 @@ export const PRACTICE_MOVES: Record<string, readonly MoveId[]> = {
   "otg-wang-yuan": ["walkEyes", "walkEyes", "walkEyes", "walkEyes", "walk"],
 };
 
+export type Still = { pose: Pose; label: string };
+
+/** The poses worth studying before trying a movement, in order. */
+const STILLS: Partial<Record<MoveId, readonly Still[]>> = {
+  holdHeavens: [
+    { pose: P.cradle, label: "Palms up" },
+    { pose: P.liftChest, label: "Lift" },
+    { pose: P.holdUpAhead, label: "Turn, press up" },
+    { pose: P.armsOut, label: "Float down" },
+  ],
+  drawBow: [
+    { pose: P.wristsCrossed, label: "Cross" },
+    { pose: P.bowLeft, label: "Draw left" },
+    { pose: P.wristsCrossed, label: "Return" },
+    { pose: P.bowRight, label: "Draw right" },
+  ],
+  separate: [
+    { pose: P.palmsUp, label: "Together" },
+    { pose: P.partLeft, label: "Pass" },
+    { pose: P.separateLeft, label: "Left up" },
+    { pose: P.separateRight, label: "Right up" },
+  ],
+  wiseOwl: [
+    { pose: P.owlStand, label: "Centre" },
+    { pose: P.owlLeft, label: "Look left" },
+    { pose: P.owlStand, label: "Centre" },
+    { pose: P.owlRight, label: "Look right" },
+  ],
+  swayTail: [
+    { pose: P.horseHandsOnThighs, label: "Sit low" },
+    { pose: P.swayRight, label: "Lean right" },
+    { pose: P.swayLow, label: "Circle down" },
+    { pose: P.swayLeft, label: "Up the left" },
+  ],
+  reachFeet: [
+    { pose: P.reachUp, label: "Reach up" },
+    { pose: P.underArms, label: "Under arms" },
+    { pose: P.downLegs, label: "Down legs" },
+    { pose: P.holdFeet, label: "To the feet" },
+  ],
+  punch: [
+    { pose: P.fistsAtWaist, label: "Fists ready" },
+    { pose: P.punchLeft, label: "Punch" },
+    { pose: P.openLeft, label: "Open, grip" },
+    { pose: P.punchRight, label: "Other side" },
+  ],
+  heels: [
+    { pose: P.heelsDown, label: "Stand tall" },
+    { pose: P.heelsUp, label: "Rise, hold" },
+    { pose: P.heelsDown, label: "Drop softly" },
+  ],
+};
+
+/** Still pictures of the movement for a step, or none. */
+export function stillsFor(practiceId: string, step: number): readonly Still[] {
+  const id = PRACTICE_MOVES[practiceId]?.[step];
+  return (id && STILLS[id]) || [];
+}
+
 /** The movement for a step, or null when the practice has nothing to show. */
 export function moveFor(practiceId: string, step: number): Move | null {
   const list = PRACTICE_MOVES[practiceId];
@@ -146,20 +252,26 @@ export function moveLength(move: Move): number {
 }
 
 /**
- * Where a looping move is at time `t` seconds: the pose to blend from, the
- * pose to blend to, how far between them, and the cue to show.
+ * The pose of a looping move at time `t` seconds, and the cue to show. The body
+ * comes to rest at each pose, except those it flows through, where it keeps the
+ * speed of the poses on either side.
  */
-export function sample(move: Move, t: number): { from: Pose; to: Pose; progress: number; cue?: string } {
+export function sample(move: Move, t: number): { pose: Pose; cue?: string } {
   const total = moveLength(move);
+  const count = move.length;
   let x = total > 0 ? ((t % total) + total) % total : 0;
-  for (let i = 0; i < move.length; i++) {
-    const key = move[i];
-    if (x < key.secs || i === move.length - 1) {
-      const from = move[(i - 1 + move.length) % move.length].pose;
-      return { from, to: key.pose, progress: key.secs > 0 ? Math.min(1, x / key.secs) : 1, cue: key.cue };
-    }
-    x -= key.secs;
-  }
-  const last = move[move.length - 1];
-  return { from: last.pose, to: last.pose, progress: 1, cue: last.cue };
+  let i = 0;
+  while (i < count - 1 && x >= move[i].secs) x -= move[i++].secs;
+  const key = move[i];
+  const before = move[(i - 1 + count) % count];
+  const earlier = move[(i - 2 + count) % count];
+  const after = move[(i + 1) % count];
+  const u = key.secs > 0 ? Math.min(1, x / key.secs) : 1;
+
+  // Cubic Hermite blend, written as weights on the four poses around now.
+  const leave = before.through ? ((u * u * u - 2 * u * u + u) * key.secs) / (before.secs + key.secs) : 0;
+  const arrive = key.through ? ((u * u * u - u * u) * key.secs) / (key.secs + after.secs) : 0;
+  const s = u * u * (3 - 2 * u);
+  const pose = combine([earlier.pose, before.pose, key.pose, after.pose], [-leave, 1 - s - arrive, s + leave, arrive]);
+  return { pose: { ...pose, ...blendFocus(before.pose, key.pose, s) }, cue: key.cue };
 }

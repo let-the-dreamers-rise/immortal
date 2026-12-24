@@ -24,7 +24,7 @@ import { useAuth } from "@/src/context/AuthContext";
 import { shareApp } from "@/src/utils/share";
 import { rememberGuestPractice } from "@/src/utils/guestPractice";
 import { MoveFigure } from "@/src/practice/figure/MoveFigure";
-import { moveFor } from "@/src/practice/figure/moves";
+import { moveFor, stillsFor } from "@/src/practice/figure/moves";
 import { StepDetailCard, type StepDetail } from "@/src/practice/StepDetail";
 import { track } from "@/src/analytics/track";
 import { Landscape } from "@/src/scenery/Landscape";
@@ -479,7 +479,7 @@ export default function Session() {
             playing={phase !== "paused"}
             restartKey={`${step}-${phase === "ready" ? "preview" : "live"}`}
             showCue={!SAYS_HOW_TO_BREATHE.test(steps[step])}
-            size={height < 720 ? 120 : 170}
+            size={height < 720 ? 150 : 230}
             label={`A figure showing step ${step + 1}`}
           />
         ) : null}
@@ -494,7 +494,7 @@ export default function Session() {
             <Chip label={showHow ? "Hide how" : "How to do it"} active={showHow} onPress={() => setShowHow(!showHow)} testID="session-how" />
             {showHow ? (
               <View style={{ alignSelf: "stretch", marginTop: spacing.md, maxWidth: 480, width: "100%" }}>
-                <StepDetailCard detail={detail} />
+                <StepDetailCard detail={detail} stills={stillsFor(p.practice_id, step)} />
               </View>
             ) : null}
           </View>

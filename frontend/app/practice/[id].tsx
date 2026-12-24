@@ -10,6 +10,7 @@ import { Button, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage, mediaUri } from "@/src/api/client";
 import { goBack } from "@/src/utils/navigation";
 import { StepDetailCard, type StepDetail } from "@/src/practice/StepDetail";
+import { stillsFor } from "@/src/practice/figure/moves";
 import { LearnSection, type Learn } from "@/src/practice/LearnSection";
 import { Landscape } from "@/src/scenery/Landscape";
 import { Seal } from "@/src/scenery/Seal";
@@ -178,7 +179,7 @@ export default function PracticeDetail() {
                 </View>
                 {p.step_details?.[i] ? (
                   <View style={{ marginTop: spacing.sm, marginLeft: 28 + spacing.sm }}>
-                    <StepDetailCard detail={p.step_details[i]} compact />
+                    <StepDetailCard detail={p.step_details[i]} compact stills={stillsFor(p.practice_id, i)} />
                   </View>
                 ) : null}
               </View>
