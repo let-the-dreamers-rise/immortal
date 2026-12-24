@@ -141,7 +141,7 @@ export const openRight = pose({ rHand: flipHand(openLeft.lHand) }, fistsAtWaist)
 export const heelsDown = pose({ view: 48, drop: -0.003, ...feet(0.075, 4) });
 export const heelsUp = pose({
   view: 48,
-  drop: -0.052,
+  drop: -0.088,
   ...feet(0.075, 4, 33),
   back: -0.05,
   nod: -3,
@@ -174,7 +174,8 @@ export const craneLeft = pose({
   shift: -0.075,
   lFoot: { at: [-0.075, 0.03, 0.1], out: 8, heel: 0 },
   rFoot: { at: [0.06, 0.4, 0.2], out: 0, heel: 58 },
-  ...hands(hand([-0.66, 1.55, 0.05], [-0.95, 0.25, 0], [0, -1, 0.2])),
+  lHand: hand([-0.72, 1.54, 0.05], [-0.95, 0.25, 0], [0, -1, 0.2]),
+  rHand: hand([0.57, 1.54, 0.05], [0.95, 0.25, 0], [0, -1, 0.2]),
 });
 export const craneRight = mirror(craneLeft);
 

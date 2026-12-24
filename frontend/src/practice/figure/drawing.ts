@@ -180,7 +180,7 @@ export function draw(pose: Pose, c: Palette): Mark[] {
     cloth.push({ d: line([inner, mid(a.elbow, a.shoulder, 0.28)]) + line([inner, mid(a.elbow, a.wrist, 0.25)]), stroke: c.ink, width: 0.7, opacity: 0.35 });
     if (inFront) {
       // The sleeve is part of the jacket, so no line crosses the shoulder.
-      cloth.push({ d: capsule(disc(a.shoulder, 0.05), disc(place(s.chest, s.ribs, [a.side * 0.09, 0.075, 0]), 0.055)), fill: c.jacket });
+      cloth.push({ d: capsule(disc(a.shoulder, 0.05), disc(place(s.chest, s.ribs, [a.side * 0.105, 0.075, 0]), 0.05)), fill: c.jacket });
     }
     // A hand reaching toward the viewer, or drawn in to the chest, is over the cloth.
     const near = sub(a.wrist, a.shoulder);
@@ -223,7 +223,7 @@ export function draw(pose: Pose, c: Palette): Mark[] {
     if (front > 0.3) headMarks.push({ d: line([h([-0.003, 0.002, 0.103]), h([-0.008, -0.033, 0.112]), h([0.006, -0.036, 0.11])]), stroke: c.ink, width: 0.9, opacity: 0.55 });
     if (front > 0.15) headMarks.push({ d: line([h([-0.02, -0.06, 0.082]), h([-0.008, -0.067, 0.088]), h([0.008, -0.067, 0.088]), h([0.02, -0.06, 0.082])]), stroke: c.ink, width: 1.1, opacity: 0.8 });
   }
-  parts.push({ depth: chestDepth + 0.02 * facing(s.ribs[1]) - 0.001, marks: neck });
+  parts.push({ depth: chestDepth - 0.004, marks: neck });
   parts.push({ depth: Math.max(depth(s.head), pose.fold + pose.bend > 40 ? -9 : chestDepth + 0.005), marks: headMarks });
 
   // --- Paint, back to front, on the ground.

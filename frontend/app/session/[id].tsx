@@ -479,7 +479,7 @@ export default function Session() {
             playing={phase !== "paused"}
             restartKey={`${step}-${phase === "ready" ? "preview" : "live"}`}
             showCue={!SAYS_HOW_TO_BREATHE.test(steps[step])}
-            size={height < 720 ? 150 : 230}
+            size={height < 720 ? 120 : 230}
             label={`A figure showing step ${step + 1}`}
           />
         ) : null}

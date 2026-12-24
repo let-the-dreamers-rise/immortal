@@ -188,7 +188,7 @@ const STILLS: Partial<Record<MoveId, readonly Still[]>> = {
   holdHeavens: [
     { pose: P.cradle, label: "Palms up" },
     { pose: P.liftChest, label: "Lift" },
-    { pose: P.holdUpAhead, label: "Turn, press up" },
+    { pose: P.holdUpAhead, label: "Press up" },
     { pose: P.armsOut, label: "Float down" },
   ],
   drawBow: [
