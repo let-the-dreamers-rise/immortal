@@ -1,6 +1,6 @@
 ﻿# Privacy Policy — Immortal
 
-**Last updated: 22 December 2026**
+**Last updated: 25 December 2026**
 
 This policy explains what Immortal collects, why, who else can see it, and how to get it back or get rid of it. It describes what the app actually does, not what apps in general do.
 
@@ -104,7 +104,8 @@ We use a small number of providers to run the app. They process data on our inst
 
 | Provider | What they handle |
 |---|---|
-| **Google Cloud** | Hosts the app's server and the database holding your account, entries, and everything else in section 2 |
+| **Amazon Web Services** | Hosts the app's server and website, in the United States. The server handles everything in section 2 |
+| **MongoDB Atlas** | Hosts the database holding your account, entries, and everything else in section 2, on Amazon's servers in the United States |
 | **RevenueCat** | Only if you buy or restore the Inner Chamber membership. Receives your account ID and your app store purchase records, to confirm whether your membership is active. It never receives your journal or notes |
 | **Google Play / Apple App Store** | Process membership payments. We never see your card or payment details |
 | **Google** | Only if you choose Google sign-in. Google supplies your email, name, and photo URL. Google's own privacy policy governs what Google does |
