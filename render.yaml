@@ -1,0 +1,31 @@
+# Runs the Immortal server on Render instead of Google Cloud Run.
+# Nothing here is live until someone creates a Blueprint from this file.
+# Steps, costs and the database move: deploy/render/README.md
+services:
+  - type: web
+    name: immortal-api
+    runtime: docker
+    # free: sleeps after 15 idle minutes, then takes about a minute to wake.
+    # 0.5c-512mb: $7 a month, always on, and allows outgoing email.
+    plan: free
+    region: virginia
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python render_app.py
+    # Does not touch the database, so a short database fault can't cause a
+    # restart loop. Uptime monitors should watch /api/health, which does.
+    healthCheckPath: /api/
+    # Deploys happen only when someone presses Manual Deploy.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: MONGO_URL
+        sync: false
+      - key: DB_NAME
+        value: immortal
+      - key: CORS_ORIGINS
+        value: https://immortal-app-14903.web.app
+      - key: PUBLIC_APP_URL
+        value: https://immortal-app-14903.web.app
+      - key: ADMIN_EMAILS
+        sync: false
