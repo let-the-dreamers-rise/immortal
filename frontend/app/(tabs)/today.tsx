@@ -265,7 +265,7 @@ export default function TodayScreen() {
                     style={styles.alt}
                   >
                     <Txt variant="bodySm" color={colors.onSurfaceSecondary}>
-                      {following || !data.suggestion || lengthOf(data.alternative) < lengthOf(data.suggestion) ? "Or something smaller" : "Or instead"} —{" "}
+                      {lengthOf(data.alternative) < (following ? (course.next?.minutes ?? 5) * 60 : data.suggestion ? lengthOf(data.suggestion) : 0) ? "Or something smaller" : "Or instead"} —{" "}
                       <Txt variant="bodySm" color={colors.brandPrimary}>
                         {data.alternative.title}
                       </Txt>

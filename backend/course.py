@@ -457,9 +457,12 @@ def day_card(n: int) -> dict:
 def day_session(n: int) -> dict:
     """Day ``n`` in the shape the guided session plays."""
     d = DAYS[n - 1]
+    used = {s["practice_id"] for s in d["steps"]}
     notes, details = [], []
     for s in d["steps"]:
         note = SAFETY.get(s["practice_id"])
+        if s["practice_id"] == "daoyin" and "ba-duan-jin" in used:
+            note = None  # the brocade's line already says all of it
         if note and note not in notes:
             notes.append(note)
         cards = _BY_ID[s["practice_id"]].get("step_details")

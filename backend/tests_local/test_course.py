@@ -202,3 +202,22 @@ def test_a_day_is_playable(client, user):
     n = len(p["instructions"])
     assert n == 8 and len(p["step_weights"]) == n and len(p["figures"]) == n and len(p["step_details"]) == n
     assert p["step_details"][0]["times"] and p["safety_note"]
+
+
+def test_the_smaller_option_is_smaller_than_the_course_day(client, user):
+    do_day(client, user, 1)
+    # Seven dates cover the daily rotation of the smaller option.
+    from datetime import datetime
+
+    from today import build_today
+
+    for d in range(1, 8):
+        for hour in (5, 8, 12, 16, 19, 22):
+            out = build_today(
+                now=datetime(2027, 1, d, hour), practices=list(DAO.values()), stage_practice_ids=[],
+                total_days=10, logged_today=False, stage_title=None, in_place_of=course.day_session(7),
+            )
+            alt = out["alternative"]
+            assert (alt.get("seconds") or alt["time_min"] * 60) < 180, alt["practice_id"]
+    alt = client.get("/api/today", headers=user["headers"]).json()["alternative"]
+    assert (alt.get("seconds") or alt["time_min"] * 60) < 300

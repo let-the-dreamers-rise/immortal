@@ -599,6 +599,9 @@ async def today(user: dict = Depends(get_current_user), tz: tzinfo = Depends(cli
     for d in docs:
         d["illustration_url"] = illustration_url(d["practice_id"])
 
+    following = course.progress(await course_dates(uid), now.strftime("%Y-%m-%d"), bool(user.get("course_paused")))
+    course_next = following["next"] if following["started"] and not following["paused"] else None
+
     payload = build_today(
         now=now,
         practices=docs,
@@ -606,9 +609,10 @@ async def today(user: dict = Depends(get_current_user), tz: tzinfo = Depends(cli
         total_days=total_days,
         logged_today=logged_today,
         stage_title=(stage or {}).get("title"),
+        in_place_of=course.day_session(course_next["day"]) if course_next else None,
     )
     payload["stage_order"] = (stage or {}).get("order")
-    payload["course"] = course.progress(await course_dates(uid), payload["date"], bool(user.get("course_paused")))
+    payload["course"] = following
     return payload
 
 

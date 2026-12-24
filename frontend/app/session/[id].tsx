@@ -494,7 +494,7 @@ export default function Session() {
             playing={phase !== "paused"}
             restartKey={`${step}-${phase === "ready" ? "preview" : "live"}`}
             showCue={!SAYS_HOW_TO_BREATHE.test(steps[step])}
-            size={height < 720 ? 120 : 170}
+            size={height < 720 || (phase === "ready" && p.notice) ? 120 : 170}
             label={`A figure showing step ${step + 1}`}
           />
         ) : null}
@@ -502,6 +502,12 @@ export default function Session() {
           <View style={{ alignItems: "center", marginTop: spacing.md, marginBottom: spacing.sm, maxWidth: 320 }} testID="session-notice">
             <Txt variant="caption" color={colors.brandSecondary}>{`WEEK ${p.week} · DAY ${p.day}`}</Txt>
             <Txt variant="bodySm" center style={{ marginTop: spacing.xs }}>{p.notice}</Txt>
+            {/* Above the first step, so a caution is never below the fold. */}
+            {p.safety_note ? (
+              <Txt variant="caption" center color={colors.muted} style={{ marginTop: spacing.sm, lineHeight: 16 }} testID="session-safety">
+                {p.safety_note}
+              </Txt>
+            ) : null}
           </View>
         ) : null}
         <Txt variant="caption" color={colors.brandSecondary} center style={move ? { marginTop: spacing.md } : undefined}>
@@ -520,7 +526,7 @@ export default function Session() {
             ) : null}
           </View>
         ) : null}
-        {phase === "ready" && p.safety_note ? (
+        {phase === "ready" && p.safety_note && !p.notice ? (
           <Txt variant="caption" center color={colors.warning} style={{ marginTop: spacing.lg, maxWidth: 320 }}>
             {p.safety_note}
           </Txt>

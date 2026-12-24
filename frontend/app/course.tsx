@@ -76,9 +76,10 @@ export default function CourseScreen() {
 
   return (
     <View style={styles.container}>
-      <Landscape scene="dawn" veil={0.25} fadeTo={colors.surface} position="center" style={{ bottom: undefined, height: 360 + insets.top }} />
-      {back}
       <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingBottom: insets.bottom + spacing.xxxl }} showsVerticalScrollIndicator={false}>
+        {/* Inside the scroll, so the picture leaves with the top of the page. */}
+        <Landscape scene="dawn" veil={0.25} fadeTo={colors.surface} position="center" style={{ bottom: undefined, marginHorizontal: -spacing.xl, height: 360 + insets.top }} />
+        <View style={{ marginHorizontal: -spacing.xl }}>{back}</View>
         <Txt variant="caption" color={colors.onSurfaceSecondary} style={{ marginTop: spacing.lg }}>TWELVE WEEKS</Txt>
         <Txt variant="display" style={{ marginTop: spacing.xs }}>Five minutes a day</Txt>
         <Txt variant="body" color={colors.onSurfaceSecondary} style={{ marginTop: spacing.sm }}>
