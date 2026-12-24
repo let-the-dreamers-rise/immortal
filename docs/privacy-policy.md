@@ -97,6 +97,7 @@ Immortal is not a medical service and we are not your healthcare provider. Nothi
 - Comments you post are visible to anyone who can see the entry they are on.
 - If you host or join a practice circle, other attendees see your display name, and the location you gave for the circle is visible to anyone who can see it.
 - Our moderators can read content that has been reported, in order to decide whether it breaks the rules in our Terms.
+- Lineages you record are read by our moderators before anyone else can see them, and so are field notes that change a practice or mention something risky. We keep the decision, and any note we wrote to you about it, with the lineage. Deleting the lineage or your account deletes them.
 
 ### Service providers
 

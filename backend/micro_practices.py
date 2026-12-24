@@ -88,7 +88,7 @@ MICRO_PRACTICES = [
             "Swallow in three deliberate parts rather than one.",
             "Let your attention follow each swallow downward, as far as it will go.",
         ],
-        "safety_note": None,
+        "safety_note": "Leave this out if you have trouble swallowing, or a sore or recently operated mouth.",
     },
     {
         "practice_id": "micro-laogong",
@@ -119,7 +119,7 @@ MICRO_PRACTICES = [
             "Stop. Hold the palms a few centimetres apart.",
             "Notice whatever is there: warmth, prickling, or nothing at all. Nothing at all is a common and honest result.",
         ],
-        "safety_note": None,
+        "safety_note": "Leave this out if the skin of your hands is broken or sore.",
     },
     {
         "practice_id": "micro-eye-rest",

@@ -35,7 +35,7 @@ export function LineagesPanel({ reloadKey }: { reloadKey: number }) {
     <View style={{ paddingHorizontal: spacing.xl }}>
       <Txt variant="bodySm" style={{ marginBottom: spacing.md }}>
         Long practices, most never formally tested, carried by members over months and years. Take one up, log
-        your days, and leave notes the next person can build on.
+        your days, and leave notes the next person can build on. Each one is read for obvious risks before others can see it.
       </Txt>
       <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center", marginBottom: spacing.md }}>
         <Chip label="All lineages" active={scope === "all"} onPress={() => setScope("all")} testID="lineages-scope-all" />

@@ -35,6 +35,7 @@ from learn_content import (
     SPRING_WALK,
     ZHUANGZI_DAOYIN,
 )
+from practice_safety import merged
 from seed_data import PRACTICES
 
 FULL = 300
@@ -95,7 +96,7 @@ def scan(seconds=None):
 STAND = _s("daoyin", 0, "Stand with the feet shoulder-width apart. Unlock the knees.", 20)
 CLOSE_STAND = _s("daoyin", 4, "Stand still. Rest both hands on the lower belly, and let everything settle.", 25)
 NECK = _s("daoyin", 1, "Turn the head slowly to one side, then the other. Then lift the shoulders, and let them fall.", 50)
-FOLD = _s("daoyin", 2, "Bend the knees and fold forward slowly, as far as is easy. Come up one bone at a time.", 50)
+FOLD = _s("daoyin", 2, "Bend the knees and fold a little way forward from the hips, back long. Hands on the thighs is plenty. Come up slowly.", 50)
 
 
 # Said out loud, because a voice that jumps from standing to sitting loses people.
@@ -127,10 +128,10 @@ BROCADE_TEXT = (
     "Draw the Bow. Step wide. Push one hand out to the side as the other draws back, and look past your finger. Then the other side.",
     "Separate Heaven and Earth. One palm presses up, the other presses down. Then change over.",
     "The Wise Owl Looks Back. Turn only the head, slowly, over one shoulder. Come back to the centre, then the other.",
-    "Sway the Head, Swing the Tail. Stand wide, hands on the thighs. Lean and circle slowly, small and easy, one way and then the other.",
-    "Two Hands Reach the Feet. Bend the knees, run the hands down the backs of the legs, and rise again. Part way is plenty.",
+    "Sway the Head, Swing the Tail. Stand wide, hands on the thighs, head higher than the heart. Lean and circle slowly, small and easy, one way and then the other.",
+    "Two Hands Reach the Feet. Bend the knees, keep the back long, slide the hands down the legs, and rise again. The thighs are plenty.",
     "Clench the Fists. Stand wide. Push one fist slowly forward with steady eyes, draw it back, then the other.",
-    "Lift the Heels. Rise onto the balls of the feet, then let the heels down softly. Seven times.",
+    "Lift the Heels. Stay near a wall. Rise onto the balls of the feet, then let the heels down softly. Seven times.",
 )
 
 
@@ -156,7 +157,7 @@ def count6(seconds=None):
 
 
 def wide(seconds=None):
-    return _s("otg-wang-yuan", 2, "Look into the distance, then let the gaze go wide and take in the edges. Keep walking.", seconds)
+    return _s("otg-wang-yuan", 2, "Look into the distance, then let the gaze go wide and take in the edges. Walk on only where the way is clear.", seconds)
 
 
 ANIMAL_TEXT = (
@@ -181,15 +182,24 @@ def frolic(seconds=None):
 # full notes stay on each practice's own page.
 SAFETY = {
     "micro-kou-chi": "Skip the teeth tapping with jaw pain, loose teeth or recent dental work.",
-    "micro-eye-rest": "Skip the eye step with glaucoma, an eye infection or recent eye surgery.",
+    "micro-eye-rest": "Skip the eye step with glaucoma, a retinal condition, an eye infection or recent eye surgery.",
     "micro-wise-owl": "Skip the head turns with a neck injury or vertigo.",
-    "daoyin": "Never stretch into pain. Fold only part way with a back problem, high blood pressure or dizziness.",
-    "ba-duan-jin": "Never move into pain. With high blood pressure, a back problem or dizziness, keep the head above the heart and every movement small.",
-    "wu-qin-xi": "Keep it small with sore joints, and stay near a wall for the crane.",
-    "zhan-zhuang": "Lower the arms and sit down if you feel faint.",
+    "micro-yan-jin": "Skip the swallowing with trouble swallowing or a sore mouth.",
+    "micro-laogong": "Skip the rubbing if your hands are sore.",
+    "micro-dantian-breaths": "Never hold the breath.",
+    "shun-hu-xi": "If you feel light-headed or uneasy, open the eyes and breathe normally.",
+    "abdominal-breathing": "If you feel light-headed or uneasy, open the eyes and breathe normally.",
+    "dantian-breathing": "If you feel light-headed or uneasy, open the eyes and breathe normally.",
+    "jinggong": "If stillness turns to panic, open the eyes, move and stop.",
+    "daoyin": "Never stretch into pain. Skip the fold with fragile bones, a back problem, high blood pressure, glaucoma or dizziness.",
+    "ba-duan-jin": "Never move into pain. With fragile bones, a back problem, high blood pressure, glaucoma or dizziness, stay upright and small, and skip any bend.",
+    "wu-qin-xi": "Keep it small with sore joints, fragile bones or a back problem, and stay near a wall for the crane.",
+    "zhan-zhuang": "Lower the arms and sit down if you feel faint or shake hard.",
     "long-breath": "With a heart or lung condition, ask your doctor before lengthening the breath.",
     "otg-breath-and-step": "Never hold the breath. If you feel light-headed, breathe normally.",
     "otg-xing-gong": "Keep your eyes on where you are going. Not near traffic or on stairs.",
+    "otg-standing-in-transit": "Sit down if you feel faint.",
+    "otg-wang-yuan": "Stand still to look around, unless the way is flat and clear.",
     "deep-body-awareness": "If looking inward becomes distressing, open the eyes and stop.",
 }
 
@@ -264,7 +274,7 @@ WEEKS: List[dict] = [
         "about": "Standing still, on purpose, is one of the simplest practices there is, and one of the most interesting. The arms hold a ball that isn't there. It starts at one minute.",
         "classic": NEIJING_STANDING,
         "days": [
-            _d("One minute of standing", "Your legs may shake a little. They are only finding out what you asked.", STAND, NECK, tree(60), reach(70), stand_quiet(), CLOSE_STAND),
+            _d("One minute of standing", "Your legs may tremble a little. If they shake hard, sit down. That counts too.", STAND, NECK, tree(60), reach(70), stand_quiet(), CLOSE_STAND),
             _d("The light ball", "The ball weighs nothing. Do your arms believe it?", STAND, NECK, tree(75), stand_quiet(), CLOSE_STAND),
             _d("The crown floats", "Feet heavy, head light. Both at once.", STAND, reach(60), tree(90), tall(30), stand_quiet(), CLOSE_STAND),
             _d("Breathe while you stand", "The belly from week two is still there, under the arms.", STAND, NECK, tree(100), stand_belly(), CLOSE_STAND),
@@ -317,7 +327,7 @@ WEEKS: List[dict] = [
         "days": [
             _d("Sway the head", "Smaller than you think. The circle can fit inside a doorway.", STAND, NECK, brocade(5, 100), stand_quiet(), CLOSE_STAND),
             _d("Let the tail swing", "Head goes one way, hips go the other. It clicks when you stop trying.", STAND, brocade(4, 60), brocade(5, 90), stand_quiet(), CLOSE_STAND),
-            _d("Reach the feet", "Knees will do for feet. So will thighs.", STAND, FOLD, brocade(6, 110), stand_quiet(), CLOSE_STAND),
+            _d("Reach the feet", "Thighs will do for feet. Nobody is measuring.", STAND, FOLD, brocade(6, 110), stand_quiet(), CLOSE_STAND),
             _d("Down and up", "Out as you go down, in as you rise.", STAND, brocade(5, 75), brocade(6, 90), stand_quiet(), CLOSE_STAND),
             _d("Three to six", "The middle of the set, in one piece.", STAND, brocade(3, 60), brocade(4, 55), brocade(5, 70), brocade(6), CLOSE_STAND),
             _d("Six in a row", "Six movements you didn't know three weeks ago.", STAND, brocade(1, 42), brocade(2, 42), brocade(3, 42), brocade(4, 40), brocade(5, 45), brocade(6), CLOSE_STAND),
@@ -348,7 +358,7 @@ WEEKS: List[dict] = [
         "hanzi": "行",
         "pinyin": "xíng",
         "meaning": "to walk, to practise",
-        "about": "In Chinese one character means both walking and practising. This week the practice leaves the mat. A corridor will do. So will the way to the shops.",
+        "about": "In Chinese one character means both walking and practising. This week the practice leaves the mat. A corridor will do. So will a quiet path, away from traffic.",
         "classic": SPRING_WALK,
         "days": [
             _d("Feel the soles", "You have walked all your life. Today, notice one minute of it.", WALK, soles(), WALK_END),
@@ -406,7 +416,7 @@ WEEKS: List[dict] = [
             _d("The tree again", "It started at one minute. Lower the arms whenever you like.", STAND, NECK, tree(150), stand_quiet(), CLOSE_STAND),
             _d("The brocade again", "All eight. By now some of them feel like yours.",
                brocade(1, 38), brocade(2, 42), brocade(3, 38), brocade(4, 34), brocade(5, 40), brocade(6, 38), brocade(7, 38), brocade(8)),
-            _d("The walk again", "Pick somewhere you like, and walk there.", WALK, soles(80), wide(70), count4(), WALK_END),
+            _d("The walk again", "Pick somewhere quiet you like, and walk there.", WALK, soles(80), wide(70), count4(), WALK_END),
             _d("The quiet again", "Tomorrow is the last new day. Today is only today.", SIT, dantian(80), quiet(), CLOSE_SIT),
             _d("One of everything", "A breath, a brocade, an animal, a tree, and a rest.", STAND, brocade(1, 60), animal(3, 50), tree(60), SIT_DOWN, belly(), CLOSE_SIT),
             _d("The first five minutes, again", "This is exactly the practice you did on day one. The practice is the same. Notice who is doing it.", *_FIRST),
@@ -460,7 +470,8 @@ def day_session(n: int) -> dict:
     used = {s["practice_id"] for s in d["steps"]}
     notes, details = [], []
     for s in d["steps"]:
-        note = SAFETY.get(s["practice_id"])
+        # Only what the day really practises: standing up is not a stretch.
+        note = SAFETY.get(s["practice_id"]) if s["seconds"] >= _COUNTS_FROM else None
         if s["practice_id"] == "daoyin" and "ba-duan-jin" in used:
             note = None  # the brocade's line already says all of it
         if note and note not in notes:
@@ -477,6 +488,7 @@ def day_session(n: int) -> dict:
         "step_details": details,
         "figures": [{"practice_id": s["practice_id"], "step": s["step"]} for s in d["steps"]],
         "safety_note": " ".join(notes) or None,
+        "safety": merged(practices_in(n)),
     }
 
 

@@ -66,3 +66,41 @@ def user(client):
 @pytest.fixture
 def other(client):
     return make_user(client)
+
+
+LINEAGE = {
+    "title": "Forty Days of Quiet",
+    "summary": "Sitting quietly each evening for forty days.",
+    "method": "Sit for ten minutes after sunset and rest the attention at the breath.",
+    "avoid_if": "Anyone who has had panic attacks should ask a doctor first.",
+    "cautions": "Stop if you feel uneasy, and open your eyes.",
+    "declared_risks": [],
+    "horizon_days": 40,
+    "daily_minutes": 10,
+}
+
+
+@pytest.fixture
+def moderator(client, monkeypatch):
+    m = make_user(client)
+    monkeypatch.setenv("ADMIN_EMAILS", m["email"])
+    # Moderators need a proven address (safety.is_admin).
+    run(server.db.users.update_one({"user_id": m["user"]["user_id"]}, {"$set": {"email_verified": True}}))
+    return m
+
+
+@pytest.fixture
+def publish(client, moderator):
+    """Write a lineage as someone and have it approved."""
+
+    def _publish(author, **changes):
+        r = client.post("/api/lineages", json={**LINEAGE, **changes}, headers=author["headers"])
+        assert r.status_code == 200, r.text
+        lin = r.json()["lineage"]
+        ok = client.post(
+            f"/api/admin/review/lineages/{lin['lineage_id']}", json={"decision": "approved"}, headers=moderator["headers"]
+        )
+        assert ok.status_code == 200, ok.text
+        return lin
+
+    return _publish

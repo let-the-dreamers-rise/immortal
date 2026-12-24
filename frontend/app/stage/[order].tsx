@@ -12,7 +12,7 @@ import { notify } from "@/src/utils/feedback";
 import { colors, IMAGES, radius, spacing } from "@/src/theme";
 import { goBack } from "@/src/utils/navigation";
 
-type Practice = { practice_id: string; title: string; category: string; time_min: number; illustration_url: string; has_illustration: boolean };
+type Practice = { practice_id: string; title: string; category: string; time_min: number; teacher_only?: boolean; illustration_url: string; has_illustration: boolean };
 type Stage = {
   order: number;
   months: string;
@@ -136,7 +136,7 @@ export default function StageDetail() {
                 </View>
                 <View style={{ flex: 1, marginLeft: spacing.md }}>
                   <Txt variant="label">{p.title}</Txt>
-                  <Txt variant="caption">{p.category.toUpperCase()}{p.time_min ? ` · ${p.time_min} MIN` : ""}</Txt>
+                  <Txt variant="caption">{p.category.toUpperCase()}{p.teacher_only ? " · TO READ ABOUT" : p.time_min ? ` · ${p.time_min} MIN` : ""}</Txt>
                 </View>
                 <CaretRight size={18} color={colors.muted} weight="regular" />
               </Pressable>

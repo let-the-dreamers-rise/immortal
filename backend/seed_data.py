@@ -13,6 +13,7 @@ from ayurveda_practices import AYURVEDA_PRACTICES
 from learn_content import LEARN
 from micro_practices import MICRO_PRACTICES
 from on_the_go_practices import ON_THE_GO_PRACTICES
+from practice_safety import with_safety
 
 PRACTICES = [
     # ---------------- DAO ----------------
@@ -28,12 +29,12 @@ PRACTICES = [
         "modern_understanding": "Gentle mobility work that warms joints, lengthens fascia and settles the nervous system before deeper practice.",
         "instructions": [
             "Stand tall, feet shoulder-width, knees soft.",
-            "Slowly roll the neck, then the shoulders, feeling each joint open.",
-            "Fold gently from the hips, letting the spine unspool bone by bone.",
+            "Turn the head slowly side to side, then circle the shoulders, feeling each joint open.",
+            "Soften the knees and fold a little way forward from the hips, back long. Come up slowly.",
             "Move without forcing — let the breath lead each stretch.",
             "Finish standing still, hands resting on the lower belly.",
         ],
-        "safety_note": "Never stretch into sharp pain — ease is the goal, not range.",
+        "safety_note": "Never stretch into pain. With fragile bones, a back problem, high blood pressure, glaucoma or dizziness, leave out the fold or go only part way.",
     },
     {
         "practice_id": "ba-duan-jin",
@@ -93,14 +94,14 @@ PRACTICES = [
                 "move": "Shift the weight to the right and lean the upper body down and across in a slow arc from right to left, the tailbone swinging the other way. Come back up through the centre, then circle the other way.",
                 "breath": "Out as you circle down, in as you rise.",
                 "times": "3 times each way",
-                "watch": "If you have high blood pressure or get dizzy, keep the head above the heart and make the circle small.",
+                "watch": "With high blood pressure, glaucoma, fragile bones or dizziness, keep the head above the heart and make the circle small, or leave this one out.",
             },
             {
                 "start": "Feet together, arms raised overhead, palms forward.",
                 "move": "Bring the hands down in front of the chest, slide them under the armpits to the back, then run the palms down the back and legs as you fold forward to the feet. Sweep the hands forward and rise with the arms reaching up.",
                 "breath": "Out as you fold, in as you rise.",
                 "times": "6 times",
-                "watch": "Bend the knees as much as you need. With a back problem or high blood pressure, fold only part way.",
+                "watch": "Bend the knees as much as you need. With fragile bones, a back problem, high blood pressure or glaucoma, slide the hands only to the thighs with a long back, or leave this one out.",
             },
             {
                 "start": "Horse stance, fists at the waist, knuckles down.",
@@ -114,10 +115,10 @@ PRACTICES = [
                 "move": "Rise onto the balls of the feet, crown lifting, and hold for a moment. Let the heels drop lightly to the ground so a gentle shake runs up the body.",
                 "breath": "In as you rise, out as you drop.",
                 "times": "7 times",
-                "watch": "Drop softly if your knees or heels are sore, or skip the drop and simply lower.",
+                "watch": "Hold a chair or a wall. With fragile bones, or sore knees or heels, skip the drop and simply lower.",
             },
         ],
-        "safety_note": None,
+        "safety_note": "Never move into pain. With high blood pressure, glaucoma, fragile bones, a back problem or dizziness, keep the head above the heart, or leave out movements 5 and 6.",
         "evidence_note": "The best-trialed practice here: a 2017 meta-analysis of randomized trials found benefits for sleep, balance, grip strength, flexibility and blood pressure. All studies test the full eight-form set together.",
     },
     {
@@ -135,10 +136,10 @@ PRACTICES = [
             "Deer (Water · Kidneys) — light lateral twisting and long spine to nourish essence and the waist.",
             "Bear (Earth · Spleen) — slow, heavy swaying that massages the belly and aids digestion.",
             "Monkey (Fire · Heart) — quick, agile steps to sharpen reflexes and mental alertness.",
-            "Crane (Metal · Lungs) — wing-spreading and one-leg balance to open the chest and breath.",
+            "Crane (Metal · Lungs) — wing-spreading and balance, one foot light, beside a wall, to open the chest and breath.",
             "Move through one or all five, letting the movement be a little playful — this is a frolic.",
         ],
-        "safety_note": None,
+        "safety_note": "Stay near a wall for the crane, and keep the twists small if you have fragile bones, a back problem or sore joints.",
         "evidence_note": "Attributed to physician Hua Tuo. Trials support the full five-animal set for stable COPD and blood pressure in older adults; every animal is traditionally tied to an organ via the Five Elements, but all studies test the set as a whole, so nothing supports any single animal on its own, and the populations studied were specific rather than general",
     },
     {
@@ -158,7 +159,7 @@ PRACTICES = [
             "Notice where it moves: chest, ribs, belly.",
             "Rest here for ten minutes, returning whenever the mind drifts.",
         ],
-        "safety_note": None,
+        "safety_note": "Only watch the breath. If watching it makes you uneasy or light-headed, open the eyes and breathe as you normally do.",
     },
     {
         "practice_id": "abdominal-breathing",
@@ -205,6 +206,9 @@ PRACTICES = [
         "category": "Standing",
         "difficulty": "intermediate",
         "time_min": 15,
+        # Standing still is where people feel faint, so the short version is two
+        # minutes, not the usual five.
+        "short_seconds": 120,
         "origin_text": "Classical internal-arts 'standing post' practice",
         "historical_context": "\u2018Standing like a post\u2019 is a foundational internal exercise, used across Daoist and martial traditions to build structural alignment and rooted stillness.",
         "modern_understanding": "Isometric postural training that develops stability, patience and body awareness.",
@@ -215,7 +219,7 @@ PRACTICES = [
             "Breathe naturally and simply remain.",
             "Start with a few minutes and grow slowly over weeks.",
         ],
-        "safety_note": "Come down gently if the legs shake strongly or you feel faint.",
+        "safety_note": "Start with a minute or two. Lower the arms and sit down if the legs shake hard or you feel faint.",
         "evidence_note": "Early but promising: small randomized trials in Parkinson's disease and in student wellbeing suggest benefits for balance and calm, with a plausible effect on the nervous system. Evidence is still at an early stage.",
     },
     {
@@ -235,7 +239,7 @@ PRACTICES = [
             "When thoughts arise, note them and return — again and again.",
             "End by rubbing the hands and gently opening the eyes.",
         ],
-        "safety_note": None,
+        "safety_note": "Sit for as long as it stays comfortable. If stillness turns to panic or a sense of unreality, open the eyes, move and stop.",
         "evidence_note": "Meditation research is honest in both directions: many people find real reductions in stress, while a minority experience anxiety or unsettledness — more likely with long, intense sessions. Keep sittings gentle and stop if stillness turns to agitation.",
     },
     {
@@ -251,11 +255,11 @@ PRACTICES = [
         "instructions": [
             "Favour warm, cooked, simple meals.",
             "Eat slowly and with attention, without screens.",
-            "Stop at around 70% full.",
+            "Stop while you could still eat a little more. The old saying is seventy per cent full.",
             "Let the largest meal fall in the middle of the day.",
             "Notice how different foods leave you feeling.",
         ],
-        "safety_note": "These are general traditional principles, not a diet plan — consult a professional for medical dietary needs.",
+        "safety_note": "Old principles, not a diet. Don't eat less if you take insulin or diabetes tablets, are pregnant or underweight, or have had an eating disorder.",
     },
     {
         "practice_id": "sleep-hygiene",
@@ -274,7 +278,7 @@ PRACTICES = [
             "Let the last hour before bed be quiet.",
             "Rise gently and greet daylight early.",
         ],
-        "safety_note": None,
+        "safety_note": "Don't cut your sleep short to rise early. If you have slept badly for weeks, see a doctor.",
     },
     {
         "practice_id": "seasonal-living",
@@ -288,12 +292,12 @@ PRACTICES = [
         "modern_understanding": "Adjusting activity, rest and food to the season to reduce strain.",
         "instructions": [
             "Spring: rise earlier, move more, begin new things.",
-            "Summer: stay active, let the body sweat lightly.",
+            "Summer: stay active in the cool of the day, and rest in the heat.",
             "Autumn: begin to gather in, tidy commitments.",
             "Winter: rest more, conserve, keep warm.",
             "Notice one seasonal shift you can honour this week.",
         ],
-        "safety_note": None,
+        "safety_note": "In hot weather, drink, rest in the shade and don't try to sweat more.",
     },
     {
         "practice_id": "jing-conservation",
@@ -312,7 +316,7 @@ PRACTICES = [
             "Balance effort with genuine rest.",
             "Treat energy as something to steward, not burn.",
         ],
-        "safety_note": None,
+        "safety_note": "Tiredness that lasts for weeks is a reason to see a doctor, not only to rest.",
     },
     # ---------------- AYURVEDA ----------------
     {
@@ -500,7 +504,7 @@ PRACTICES = [
         "historical_context": "'Listening' inward is a classic internal skill \u2014 sensing the body's subtle state rather than directing it.",
         "modern_understanding": "Interoceptive attention training that refines body awareness.",
         "instructions": [
-            "Sit or lie comfortably and settle the breath.",
+            "Sit, or lie on your back or side, and settle the breath.",
             "Slowly move attention through the body, head to feet.",
             "Simply notice temperature, weight, movement, stillness.",
             "Do not fix or change anything \u2014 only listen.",
@@ -538,15 +542,15 @@ PRACTICES = [
         "time_min": 25,
         "origin_text": "Daoist xiao zhou tian (\u5c0f\u5468\u5929)",
         "historical_context": "The 'small heavenly circulation' guides attention along the Governing and Conception vessels \u2014 an advanced internal practice requiring a stable foundation.",
-        "modern_understanding": "A guided visualization and attention practice; approach patiently and without force.",
+        "modern_understanding": "A practice of attention and imagery. Published reports describe mental illness, including psychosis, set off in vulnerable people by qigong. Whether the practice itself is the cause is hard to prove, and the old schools gave warnings of their own.",
         "instructions": [
-            "Only begin after months of settled dantian work.",
-            "Rest attention at the lower dantian until warm and quiet.",
-            "Gently let attention rise up the spine on the inhale.",
-            "Let it descend the front of the body on the exhale.",
-            "Never force sensation \u2014 patience is the whole method.",
+            "It was taught after months or years of quiet dantian work, by a teacher who knew the student.",
+            "The attention begins at the lower dantian, below the navel.",
+            "It is said to rise along the spine with the breath in.",
+            "It is said to come down the front of the body with the breath out.",
+            "Every school that teaches it warns against forcing it.",
         ],
-        "safety_note": "This is advanced; go gently. If you feel pressure, agitation or headaches, return to simple breathing and rest.",
+        "safety_note": "Here to read about, not to follow from a phone. Learn it only from an experienced teacher, and not at all if you have ever had psychosis or dissociation.",
     },
     {
         "practice_id": "three-treasures",
@@ -580,7 +584,7 @@ PRACTICES = [
         "historical_context": "As practice matures, seated stillness lengthens naturally, consolidating everything learned into daily life.",
         "modern_understanding": "Longer meditation that builds stable, sustained attention.",
         "instructions": [
-            "Extend seated practice gradually toward 30\u201340 minutes.",
+            "Extend seated practice by a few minutes a month. Thirty minutes is long.",
             "Keep the posture alive, not rigid.",
             "Return to the breath or dantian whenever you drift.",
             "Let the session end softly, without abruptness.",
@@ -598,6 +602,7 @@ PRACTICES = PRACTICES + AYURVEDA_PRACTICES + MICRO_PRACTICES + ON_THE_GO_PRACTIC
 # Each Dao practice carries its Learn section: name, story, classical line,
 # what to expect and common mistakes.
 PRACTICES = [{**p, "learn": LEARN[p["practice_id"]]} if p["practice_id"] in LEARN else p for p in PRACTICES]
+PRACTICES = [with_safety(p) for p in PRACTICES]
 
 # ---------------------------------------------------------------------------
 # THE DAO PATH — Year 1: Foundation (Zhu Ji)
@@ -647,8 +652,8 @@ STAGES = [
         "description": "Now stillness enters the practice. Zhan Zhuang (standing meditation) builds structural alignment and rooted patience, while seated Jinggong trains the mind toward quiet. Both are simple to describe and demanding to do.",
         "practices": ["zhan-zhuang", "jinggong"],
         "daily_guidance": "Stand in Zhan Zhuang for a few minutes daily, growing slowly. Follow it with seated stillness, resting attention on the breath.",
-        "timeline_expectation": "Standing time grows gradually. Shaking legs and a wandering mind are part of the work, not signs of failure.",
-        "honest_note": "Your legs will shake and your mind will wander. Both are the practice, not obstacles to it.",
+        "timeline_expectation": "Standing time grows gradually. A little trembling and a wandering mind are common, not signs of failure. Hard shaking or feeling faint means it is time to sit down.",
+        "honest_note": "Your legs may tremble and your mind will wander. Neither is failure, and neither is something to push through. Sit down whenever you need to.",
         "recommended_days": 90,
         "min_checkins": 3,
     },
@@ -692,12 +697,12 @@ STAGES = [
         "months": "Months 17\u201320",
         "title": "Dantian & the Microcosmic Orbit",
         "chinese": "\u5c0f\u5468\u5929",
-        "subtitle": "Introduce internal energy circulation",
-        "description": "You gather awareness at the lower dantian and are gently introduced to the microcosmic orbit \u2014 an advanced internal practice that requires the stable foundation built so far.",
+        "subtitle": "Settle low, and read about the small circuit",
+        "description": "You rest attention at the lower dantian, and read about the microcosmic orbit: what it is, where it comes from, and why it was only ever taught in person.",
         "practices": ["dantian-breathing", "microcosmic-orbit"],
-        "daily_guidance": "Spend most of your time on settled dantian breathing. Only explore the microcosmic orbit briefly, patiently, and never by forcing sensation.",
-        "timeline_expectation": "Weeks of quiet dantian work precede any orbit practice. Rushing here creates tension, not progress.",
-        "honest_note": "If you feel pressure, agitation or headaches, stop the orbit and return to simple breathing. Patience is the entire skill.",
+        "daily_guidance": "Practise dantian breathing. The microcosmic orbit is here to read about, not to follow from a phone. If it calls to you, look for an experienced teacher.",
+        "timeline_expectation": "These are quiet weeks. Nothing has to move, and nothing has to be felt.",
+        "honest_note": "If you feel pressure in the head, agitation or poor sleep, stop for a while and go back to walking and simple movement.",
         "recommended_days": 120,
         "min_checkins": 3,
     },
@@ -711,7 +716,7 @@ STAGES = [
         "subtitle": "Consolidate the Three Treasures into daily life",
         "description": "The final stage extends seated practice and works with the Three Treasures \u2014 Jing, Qi and Shen \u2014 consolidating two years of practice into the ordinary shape of a day.",
         "practices": ["three-treasures", "extended-sitting"],
-        "daily_guidance": "Lengthen your seated practice gradually and work with the Three Treasures. Let the stillness quietly reorganise how you live, eat, rest and relate.",
+        "daily_guidance": "Lengthen your seated practice by a few minutes a month, no further than stays comfortable, and work with the Three Treasures. Let the stillness quietly reorganise how you live, eat, rest and relate.",
         "timeline_expectation": "Integration is slow and lifelong. Completing this stage is less an ending than the start of self-directed practice.",
         "honest_note": "By now the path is yours. The app can only point \u2014 the walking has always been you.",
         "recommended_days": 120,
@@ -822,7 +827,7 @@ TEACHINGS = [
         "subtitle": "The small heavenly circulation",
         "category": "Inner Work",
         "source_text": "Neidan tradition",
-        "body": "The xiao zhou tian ('small heavenly circulation') is an advanced attention practice in which awareness is gently guided along the Governing vessel up the spine and the Conception vessel down the front of the body, forming a quiet circle. The jade inscription on circulating breath (Warring States period) closes with a stark line: 'comply then live; oppose then die' \u2014 the tradition's own reminder that this is done softly, on a stable foundation, and never by force. In this app it belongs to Year 2, and only after the body and breath of Year 1 are settled.",
+        "body": "The xiao zhou tian ('small heavenly circulation') is an advanced attention practice in which awareness is gently guided along the Governing vessel up the spine and the Conception vessel down the front of the body, forming a quiet circle. The jade inscription on circulating breath (Warring States period) closes with a stark line: 'comply then live; oppose then die' \u2014 the tradition's own reminder that this is done softly, on a stable foundation, and never by force. In this app it is something to read about. It is not guided here, because it is safest learned from a teacher in person.",
     },
     {
         "teaching_id": "zuowang",

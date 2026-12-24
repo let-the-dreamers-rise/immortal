@@ -15,6 +15,25 @@ function whoPractised(a: Activity): string {
   return `${names} practised it in the last day.`;
 }
 
+/** News that comes before who practised: a check to wait for, or a practice to stop. */
+function notice(a: Activity): { text: string; next: string } | null {
+  if (a.taken_down) {
+    return { text: "Taken down for a safety check. Please stop practising it for now.", next: "" };
+  }
+  switch (a.review?.status) {
+    case "pending":
+      return { text: "Waiting for a safety check. Only you can see it so far.", next: "" };
+    case "changes":
+      return { text: `Changes asked for: “${a.review.note}”`, next: "EDIT IT AND SEND IT AGAIN" };
+    case "declined":
+      return { text: `Not accepted, so it stays private: “${a.review.note}”`, next: "" };
+    case "approved":
+      return { text: "Checked, and now open to everyone.", next: "INVITE SOMEONE TO CARRY IT" };
+    default:
+      return null;
+  }
+}
+
 export function LineageActivity({ items }: { items: Activity[] }) {
   const router = useRouter();
   if (items.length === 0) return null;
@@ -24,6 +43,7 @@ export function LineageActivity({ items }: { items: Activity[] }) {
       {items.slice(0, 3).map((a) => (
         <Pressable
           key={a.lineage_id}
+          disabled={a.taken_down}
           onPress={() => router.push(`/lineage/${a.lineage_id}`)}
           style={styles.row}
           testID={`today-lineage-${a.lineage_id}`}
@@ -40,16 +60,18 @@ export function LineageActivity({ items }: { items: Activity[] }) {
             ) : null}
           </View>
           <Txt variant="bodySm" color={colors.onSurfaceSecondary} style={{ marginTop: 4 }}>
-            {whoPractised(a)}
+            {notice(a)?.text ?? whoPractised(a)}
           </Txt>
-          {a.latest_note ? (
+          {a.latest_note && !notice(a) ? (
             <Txt variant="bodySm" color={colors.muted} numberOfLines={2} style={{ marginTop: 4 }}>
               {a.latest_note.from_author ? "From whoever recorded it" : a.latest_note.author ?? "A practitioner"}: “{a.latest_note.body}”
             </Txt>
           ) : null}
-          <Txt variant="caption" color={colors.brandPrimary} style={{ marginTop: spacing.sm }}>
-            {a.checked_in_today ? "YOUR DAY IS LOGGED" : "LOG TODAY WHEN YOU HAVE PRACTISED"}
-          </Txt>
+          {(notice(a)?.next ?? "log") ? (
+            <Txt variant="caption" color={colors.brandPrimary} style={{ marginTop: spacing.sm }}>
+              {notice(a)?.next ?? (a.checked_in_today ? "YOUR DAY IS LOGGED" : "LOG TODAY WHEN YOU HAVE PRACTISED")}
+            </Txt>
+          ) : null}
         </Pressable>
       ))}
     </View>

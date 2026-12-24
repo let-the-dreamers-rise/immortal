@@ -134,15 +134,8 @@ def test_moderator_can_suspend(client, user, other, monkeypatch):
     assert login.status_code == 403
 
 
-def test_hidden_lineage_and_notes_leave_the_list(client, user, other):
-    body = {
-        "title": "Quiet Hands",
-        "summary": "Rubbing the palms every morning.",
-        "method": "Rub the palms for thirty breaths each morning.",
-        "horizon_days": 30,
-        "daily_minutes": 2,
-    }
-    lin = client.post("/api/lineages", json=body, headers=other["headers"]).json()["lineage"]
+def test_hidden_lineage_and_notes_leave_the_list(client, user, other, publish):
+    lin = publish(other, title="Quiet Hands")
     client.post(f"/api/blocks/{other['user']['user_id']}", headers=user["headers"])
     ids = {l["lineage_id"] for l in client.get("/api/lineages", headers=user["headers"]).json()["lineages"]}
     assert lin["lineage_id"] not in ids

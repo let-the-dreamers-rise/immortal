@@ -55,8 +55,10 @@ const NUDGES: { title: string; body: string }[] = [
 let lineageNudges: { title: string; body: string }[] = [];
 const LINEAGE_WEEKDAYS = [2, 5]; // Monday and Thursday
 
-export function lineageNudgesFor(lineages: { title: string; carried_recently: number }[]) {
-  return lineages.slice(0, LINEAGE_WEEKDAYS.length).map((l) => ({
+export function lineageNudgesFor(lineages: { title: string; carried_recently: number; taken_down?: boolean; review?: { status: string } | null }[]) {
+  // Never remind anyone about a practice that was taken down, or one nobody else can see yet.
+  const open = lineages.filter((l) => !l.taken_down && (!l.review || l.review.status === "approved"));
+  return open.slice(0, LINEAGE_WEEKDAYS.length).map((l) => ({
     title: `Your lineage: ${l.title}`,
     body:
       l.carried_recently > 0

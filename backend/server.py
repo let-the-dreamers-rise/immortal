@@ -32,10 +32,11 @@ import analytics
 import auth_extra
 import billing
 import lineages
+import review
 import reminders
 import safety
 from localtime import client_tz, local_date, local_now
-from seed_lineages import ARCHIVE_USER, FOUNDING_LINEAGES
+from seed_lineages import ARCHIVE_USER, FOUNDING_LINEAGES, WITHDRAWN, WITHDRAWN_LINEAGES
 import course
 from today import build_today, growth_for
 from learn_content import GLOSSARY
@@ -1422,6 +1423,7 @@ api.include_router(
     )
 )
 api.include_router(billing.build_router(db, get_current_user, public_user))
+api.include_router(review.build_router(db, get_current_user))
 api.include_router(lineages.build_router(db, get_current_user, hidden_user_ids=lambda uid: safety.hidden_user_ids(db, uid)))
 api.include_router(safety.build_router(db, get_current_user))
 api.include_router(reminders.build_router(db, get_current_user, public_user))
@@ -1467,7 +1469,7 @@ def practice_status(p: dict) -> str:
 
 
 def seed_fingerprint() -> str:
-    blob = json.dumps([PRACTICES, FOUNDING_LINEAGES, ARCHIVE_USER, LIVE_TRADITIONS], sort_keys=True, default=str)
+    blob = json.dumps([PRACTICES, FOUNDING_LINEAGES, WITHDRAWN_LINEAGES, ARCHIVE_USER, LIVE_TRADITIONS], sort_keys=True, default=str)
     return hashlib.sha256(blob.encode()).hexdigest()
 
 
@@ -1503,6 +1505,7 @@ async def seed_content():
             },
             upsert=True,
         )
+    await db.lineages.update_many({"lineage_id": {"$in": WITHDRAWN_LINEAGES}}, {"$set": WITHDRAWN})
     logger.info("Seeded %d founding lineages", len(FOUNDING_LINEAGES))
     await db.meta.update_one({"_id": "seed"}, {"$set": {"fingerprint": fingerprint, "at": now_utc()}}, upsert=True)
 
@@ -1575,6 +1578,8 @@ INDEXES = [
     ("auth_attempts", "at", {"expireAfterSeconds": AUTH_WINDOW_SECONDS}),
     ("lineages", "lineage_id", {"unique": True}),
     ("lineages", "parent_id", {}),
+    ("lineages", "review_status", {}),
+    ("lineage_notes", "review_status", {}),
     ("lineage_members", [("lineage_id", 1), ("user_id", 1)], {"unique": True}),
     ("lineage_members", "user_id", {}),
     ("lineage_notes", [("lineage_id", 1), ("created_at", -1)], {}),

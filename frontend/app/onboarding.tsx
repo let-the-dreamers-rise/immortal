@@ -67,6 +67,11 @@ export default function Onboarding() {
           Next you get one short Daoist practice for right now. Most take a few minutes and need no
           experience, no mat and no special clothes.
         </Txt>
+        <Txt variant="bodySm" style={{ marginTop: spacing.md }} testID="onboarding-safety">
+          Please ask a doctor before you start if you are pregnant, or have a heart, lung or blood pressure
+          condition, epilepsy, fainting, fragile bones, a recent injury or operation, or a history of psychosis,
+          severe trauma or panic. Every practice says who should skip it and when to stop. If something hurts or feels wrong, stop.
+        </Txt>
       </KeyboardAwareScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>

@@ -86,7 +86,7 @@ export function LineagePreview({ id }: { id: string }) {
       </Pressable>
 
       <Txt variant="caption" center style={{ marginTop: spacing.xxl, lineHeight: 16 }}>
-        A personal practice drawn from history, not medical advice.
+        Read for obvious risks before it was shared. Not medical advice, and not tested.
       </Txt>
     </ScrollView>
   );
