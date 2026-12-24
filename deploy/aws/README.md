@@ -20,11 +20,11 @@ Amazon DocumentDB is not used: it bills by the hour even when idle.
 3. Save the connection string, typed at the hidden prompt so it never lands in
    chat, git or shell history: `powershell -File deploy/aws/set-database.ps1 -Profile NAME`
 4. `sh deploy/aws/build.sh OUT` makes `OUT/server.zip` and `OUT/web`.
-5. Upload `server.zip` to a private bucket and deploy `template.yaml` with
-   CloudFormation (`--capabilities CAPABILITY_IAM`). Use a new `CodeKey` for each
-   release. `OriginSecret` is any random string of 32 or more characters.
-6. Copy `OUT/web` to the `SiteBucket` output, then deploy once more with
-   `PublicAppUrl` set to the `Address` output, and invalidate `/index.html`.
+5. Zip the contents of `OUT/web` as `web.zip`, and put it, `server.zip` and
+   `template.yaml` in one folder. Then `powershell -File deploy/aws/deploy.ps1 -Profile NAME -Release FOLDER`.
+   It prints the live address. Run it again for each release.
+6. A new AWS account's Free plan ends after 6 months or when its credits run out.
+   AWS then suspends the account and erases it 90 days later unless it is upgraded.
 7. Check `ADDRESS/api/health` and `ADDRESS/api/practices`.
 
 Phone builds need `EXPO_PUBLIC_BACKEND_URL` and `EXPO_PUBLIC_APP_URL` set to
