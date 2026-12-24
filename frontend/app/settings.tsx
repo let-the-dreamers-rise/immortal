@@ -248,7 +248,11 @@ export default function Settings() {
 
         <Divider style={{ marginVertical: spacing.xxl }} />
 
-        {/* Membership */}
+        {/* Membership. Hidden until the store can actually sell it: a button
+            that leads to "not available here" fails Play review and confuses
+            people. A member who already has it still sees it. */}
+        {purchases.purchasesAvailable() || isPremium ? (
+          <>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Crown size={18} color={colors.brandPrimary} weight="regular" />
           <Txt variant="label" style={{ marginLeft: spacing.sm }}>Inner Chamber membership</Txt>
@@ -273,6 +277,8 @@ export default function Settings() {
         </View>
 
         <Divider style={{ marginVertical: spacing.xxl }} />
+          </>
+        ) : null}
 
         {/* Password */}
         <View style={{ flexDirection: "row", alignItems: "center" }}>

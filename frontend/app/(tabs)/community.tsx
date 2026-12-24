@@ -110,7 +110,7 @@ export default function CommunityScreen() {
         notify("Location is off", "Allow location for Immortal in your phone's settings to sort circles by distance.");
         return;
       }
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
       const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       coords.current = c;
       setNearby(true);

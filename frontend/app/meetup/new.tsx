@@ -61,7 +61,7 @@ export default function NewMeetup() {
         setError("Location is off for Immortal. You can still host; the circle just will not sort by distance.");
         return;
       }
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
       setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
     } catch {
       setError("Could not find your location. You can still host without it.");
