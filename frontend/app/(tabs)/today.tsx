@@ -79,6 +79,7 @@ export default function TodayScreen() {
   const { loading: authLoading, user } = useAuth();
   const [data, setData] = useState<Today | null>(null);
   const [lineages, setLineages] = useState<Activity[]>([]);
+  const [toCheck, setToCheck] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [marking, setMarking] = useState(false);
@@ -100,16 +101,29 @@ export default function TodayScreen() {
     }
   }, [remEnabled, remHour, remMinute]);
 
+  // A practice nobody has checked is a practice nobody can see, so the one
+  // person who can check it hears about it here.
+  const isModerator = !!user?.is_moderator;
+  const loadToCheck = useCallback(async () => {
+    if (!isModerator) return;
+    try {
+      setToCheck((await apiFetch<{ waiting: number }>("/admin/review/count")).waiting);
+    } catch {
+      // keep whatever was shown
+    }
+  }, [isModerator]);
+
   const load = useCallback(async () => {
     setError(null);
     loadLineages();
+    loadToCheck();
     try {
       setData(await apiFetch<Today>("/today"));
     } catch (e) {
       // Keep what is on screen if there is something; otherwise say so.
       setError(errorMessage(e));
     }
-  }, [loadLineages]);
+  }, [loadLineages, loadToCheck]);
 
   // For a day practised away from the app: count it in one tap.
   const markDone = async () => {
@@ -281,6 +295,15 @@ export default function TodayScreen() {
             )}
 
             {course && !following && !course.finished ? <CourseInvite course={course} /> : null}
+
+            {toCheck > 0 ? (
+              <Pressable testID="today-to-check" onPress={() => router.push("/moderation")} style={styles.stageRow}>
+                <Txt variant="caption" color={colors.warning}>WAITING FOR YOUR SAFETY CHECK</Txt>
+                <Txt variant="body" style={{ marginTop: 2 }}>
+                  {toCheck === 1 ? "1 thing a member wrote" : `${toCheck} things members wrote`}. Nobody else can see {toCheck === 1 ? "it" : "them"} yet.
+                </Txt>
+              </Pressable>
+            ) : null}
 
             <LineageActivity items={lineages} />
 

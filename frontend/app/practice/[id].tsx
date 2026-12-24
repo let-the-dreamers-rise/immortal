@@ -8,6 +8,7 @@ import { CaretLeft, Warning, Clock, Barbell } from "@/src/components/icons";
 
 import { Button, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage, mediaUri } from "@/src/api/client";
+import { SafetyDetails, type Safety } from "@/src/safety/SafetyDetails";
 import { goBack } from "@/src/utils/navigation";
 import { StepDetailCard, type StepDetail } from "@/src/practice/StepDetail";
 import { stillsFor } from "@/src/practice/figure/moves";
@@ -32,6 +33,10 @@ type Practice = {
   instructions: string[];
   step_details?: StepDetail[];
   safety_note?: string | null;
+  safety?: Safety;
+  /** To read about only: it belongs with a teacher in person, so there is nothing to begin. */
+  teacher_only?: boolean;
+  short_seconds?: number;
   illustration_url: string;
   has_illustration: boolean;
   learn?: Learn;
@@ -75,7 +80,7 @@ export default function PracticeDetail() {
   // Some practices are ways of living (diet, sleep, seasons), not something
   // you time. Those get "I did this today" instead of a meaningless timer.
   const timed = !!p.seconds || p.time_min > 0;
-  const minutes = p.seconds ? `${p.seconds} sec` : p.time_min > 5 ? "5 min or longer" : `${p.time_min} min`;
+  const minutes = p.seconds ? `${p.seconds} sec` : p.time_min > 5 ? `${(p.short_seconds ?? 300) / 60} min or longer` : `${p.time_min} min`;
   const logToday = () => router.push(`/log/new?practice=${p.practice_id}`);
 
   const grad: [string, string] = ["#8C9A86", "#5E6C58"];
@@ -120,11 +125,11 @@ export default function PracticeDetail() {
         <View style={styles.body}>
           <View style={styles.metaRow}>
             <Meta icon={<Barbell size={16} color={colors.brandSecondary} weight="regular" />} label={p.difficulty} />
-            {p.time_min > 0 ? <Meta icon={<Clock size={16} color={colors.brandSecondary} weight="regular" />} label={`${p.time_min} min`} /> : null}
+            {p.time_min > 0 ? <Meta icon={<Clock size={16} color={colors.brandSecondary} weight="regular" />} label={p.teacher_only ? "To read about" : `${p.time_min} min`} /> : null}
             <Meta label={p.category} />
           </View>
 
-          {timed ? (
+          {p.teacher_only ? null : timed ? (
             <Button
               label={`Begin · ${minutes}`}
               onPress={() => router.push(`/session/${p.practice_id}`)}
@@ -138,11 +143,13 @@ export default function PracticeDetail() {
           {p.safety_note ? (
             <View style={styles.safety}>
               <Warning size={16} color={colors.warning} weight="fill" />
-              <Txt variant="bodySm" color={colors.warning} style={{ flex: 1, marginLeft: spacing.sm }}>{p.safety_note}</Txt>
+              <Txt variant="bodySm" color={colors.onSurface} style={{ flex: 1, marginLeft: spacing.sm }}>{p.safety_note}</Txt>
             </View>
           ) : null}
 
-          {["Breathwork", "Pranayama", "Internal"].includes(p.category) ? (
+          {p.safety ? (
+            <SafetyDetails safety={p.safety} />
+          ) : ["Breathwork", "Pranayama", "Internal"].includes(p.category) ? (
             <View style={styles.readiness}>
               <Txt variant="label" style={{ marginBottom: spacing.xs }}>Before you begin</Txt>
               <Txt variant="bodySm" color={colors.onSurfaceSecondary}>
@@ -170,7 +177,7 @@ export default function PracticeDetail() {
             </Section>
           ) : null}
 
-          <Section label="How to practise">
+          <Section label={p.teacher_only ? "What it is" : "How to practise"}>
             {p.instructions.map((step, i) => (
               <View key={i} style={{ marginBottom: spacing.md }}>
                 <View style={[styles.step, { marginBottom: 0 }]}>
@@ -186,7 +193,7 @@ export default function PracticeDetail() {
             ))}
           </Section>
 
-          {timed ? (
+          {p.teacher_only ? null : timed ? (
             <>
               <Button
                 label={`Begin · ${minutes}`}

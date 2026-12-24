@@ -1,4 +1,5 @@
-// Moderator queue: reported items, most-reported first. Visible only to the
+// Moderator queue: practices waiting for their safety check, then reported
+// items, most-reported first. Visible only to the
 // accounts listed in the server's ADMIN_EMAILS.
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -9,6 +10,7 @@ import { CaretLeft } from "@/src/components/icons";
 import { Button, EmptyState, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage } from "@/src/api/client";
 import { confirmAction, notify } from "@/src/utils/feedback";
+import { ReviewQueue, type Queue } from "@/src/lineages/ReviewQueue";
 import { goBack } from "@/src/utils/navigation";
 import { colors, radius, spacing } from "@/src/theme";
 
@@ -24,12 +26,18 @@ export default function Moderation() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [items, setItems] = useState<Item[] | null>(null);
+  const [queue, setQueue] = useState<Queue | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      setItems((await apiFetch<{ items: Item[] }>("/admin/reports")).items);
+      const [review, reports] = await Promise.all([
+        apiFetch<Queue>("/admin/review"),
+        apiFetch<{ items: Item[] }>("/admin/reports"),
+      ]);
+      setQueue(review);
+      setItems(reports.items);
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -56,15 +64,17 @@ export default function Moderation() {
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack(router)} hitSlop={10}>
           <CaretLeft size={22} color={colors.onSurface} weight="bold" />
         </Pressable>
-        <Txt variant="label">Reports</Txt>
+        <Txt variant="label">To check</Txt>
         <View style={{ width: 22 }} />
       </View>
-      {items === null ? (
+      {items === null || queue === null ? (
         error ? <ErrorState message={error} onRetry={load} /> : <Loading />
-      ) : items.length === 0 ? (
-        <EmptyState title="Nothing to review" />
+      ) : items.length + queue.lineages.length + queue.notes.length === 0 ? (
+        <EmptyState title="Nothing to check" body="New practices wait here until you have read them. Nobody else can see them before that." />
       ) : (
-        <ScrollView contentContainerStyle={{ padding: spacing.xl, gap: spacing.lg }}>
+        <ScrollView contentContainerStyle={{ padding: spacing.xl, gap: spacing.lg }} keyboardShouldPersistTaps="handled">
+          <ReviewQueue queue={queue} onDone={load} />
+          {items.length ? <Txt variant="title">Reports</Txt> : null}
           {items.map((it) => (
             <View key={`${it.kind}:${it.target_id}`} style={styles.card}>
               <Txt variant="caption" color={colors.brandPrimary}>

@@ -150,10 +150,10 @@ ON_THE_GO_PRACTICES = [
             "from looking at a screen is not."
         ),
         "instructions": [
-            "While walking outdoors, lift the gaze to the furthest thing you can see.",
+            "Outdoors, stop for a moment and lift the gaze to the furthest thing you can see. Never at the sun.",
             "Let the focus rest there rather than scanning.",
             "Now soften the gaze — take in the edges of your vision without moving the eyes.",
-            "Hold the wide gaze for a minute of walking. Peripheral awareness keeps you safer, not less safe.",
+            "Stay with the wide gaze for a minute, standing still or where the way is flat and clear.",
             "Return to ordinary looking. Repeat once or twice on a longer walk.",
         ],
         "safety_note": (

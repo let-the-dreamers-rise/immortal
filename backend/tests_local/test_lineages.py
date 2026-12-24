@@ -1,20 +1,12 @@
 import server
+from conftest import LINEAGE as BASE
 from conftest import run
-
-BASE = {
-    "title": "Forty Days of Quiet",
-    "summary": "Sitting quietly each evening for forty days.",
-    "method": "Sit for ten minutes after sunset and rest the attention at the breath.",
-    "horizon_days": 40,
-    "daily_minutes": 10,
-}
-
 
 def test_founding_lineages_are_seeded(client, user):
     r = client.get("/api/lineages", headers=user["headers"])
     assert r.status_code == 200
     ids = {l["lineage_id"] for l in r.json()["lineages"]}
-    assert "lin_zhanzhuang100" in ids and "lin_smallorbit3y" in ids
+    assert "lin_zhanzhuang100" in ids and "lin_smallorbit3y" not in ids
 
 
 def test_archive_is_not_a_practitioner(client, user):
@@ -22,12 +14,15 @@ def test_archive_is_not_a_practitioner(client, user):
     assert all(p["user_id"] != "user_archive" for p in people)
 
 
-def test_create_join_checkin_note_flow(client, user, other):
+def test_create_join_checkin_note_flow(client, user, other, moderator):
     created = client.post("/api/lineages", json=BASE, headers=user["headers"])
     assert created.status_code == 200, created.text
     lin = created.json()["lineage"]
     assert lin["is_author"] and lin["practitioners"] == 1
     lid = lin["lineage_id"]
+
+    ok = client.post(f"/api/admin/review/lineages/{lid}", json={"decision": "approved"}, headers=moderator["headers"])
+    assert ok.status_code == 200
 
     # Logging before taking it up is refused.
     assert client.post(f"/api/lineages/{lid}/checkin", headers=other["headers"]).status_code == 403
@@ -49,11 +44,9 @@ def test_create_join_checkin_note_flow(client, user, other):
     assert [l["lineage_id"] for l in mine] == [lid]
 
 
-def test_branch_links_to_parent(client, user, other):
-    parent = client.post("/api/lineages", json=BASE, headers=user["headers"]).json()["lineage"]
-    branch = client.post(
-        "/api/lineages", json={**BASE, "title": "Forty Days, Morning", "parent_id": parent["lineage_id"]}, headers=other["headers"]
-    ).json()["lineage"]
+def test_branch_links_to_parent(client, user, other, publish):
+    parent = publish(user)
+    branch = publish(other, title="Forty Days, Morning", parent_id=parent["lineage_id"])
     assert branch["parent_id"] == parent["lineage_id"]
     detail = client.get(f"/api/lineages/{parent['lineage_id']}", headers=user["headers"]).json()
     assert detail["lineage"]["branch_count"] == 1
@@ -82,8 +75,8 @@ def test_validation(client, user):
     assert client.post("/api/lineages", json={**BASE, "parent_id": "lin_missing"}, headers=user["headers"]).status_code == 404
 
 
-def test_activity_shows_who_practised_and_unseen_notes(client, user, other):
-    lid = client.post("/api/lineages", json=BASE, headers=user["headers"]).json()["lineage"]["lineage_id"]
+def test_activity_shows_who_practised_and_unseen_notes(client, user, other, publish):
+    lid = publish(user)["lineage_id"]
     client.post(f"/api/lineages/{lid}/join", headers=other["headers"])
     client.post(f"/api/lineages/{lid}/checkin", headers=other["headers"])
     client.post(f"/api/lineages/{lid}/notes", json={"body": "Calves ached on day one."}, headers=other["headers"])
@@ -110,18 +103,18 @@ def test_activity_is_empty_without_lineages(client, user):
     assert client.get("/api/lineages/activity").status_code == 401
 
 
-def test_notes_from_the_author_are_marked(client, user, other):
-    lid = client.post("/api/lineages", json=BASE, headers=user["headers"]).json()["lineage"]["lineage_id"]
+def test_notes_from_the_author_are_marked(client, user, other, publish):
+    lid = publish(user)["lineage_id"]
     client.post(f"/api/lineages/{lid}/join", headers=other["headers"])
-    teacher = client.post(f"/api/lineages/{lid}/notes", json={"body": "Keep the knees soft.", "kind": "adjustment"}, headers=user["headers"])
+    teacher = client.post(f"/api/lineages/{lid}/notes", json={"body": "Keep the knees soft.", "kind": "observation"}, headers=user["headers"])
     assert teacher.json()["note"]["from_author"] is True
     client.post(f"/api/lineages/{lid}/notes", json={"body": "Thank you."}, headers=other["headers"])
     notes = client.get(f"/api/lineages/{lid}", headers=other["headers"]).json()["notes"]
     assert {n["body"]: n["from_author"] for n in notes} == {"Keep the knees soft.": True, "Thank you.": False}
 
 
-def test_preview_is_public_and_minimal(client, user):
-    lid = client.post("/api/lineages", json=BASE, headers=user["headers"]).json()["lineage"]["lineage_id"]
+def test_preview_is_public_and_minimal(client, user, publish):
+    lid = publish(user)["lineage_id"]
     r = client.get(f"/api/lineages/{lid}/preview")
     assert r.status_code == 200
     p = r.json()["lineage"]
@@ -132,8 +125,8 @@ def test_preview_is_public_and_minimal(client, user):
     assert client.get(f"/api/lineages/{lid}/preview").status_code == 404
 
 
-def test_account_deletion_erases_lineage_data(client, user, other):
-    parent = client.post("/api/lineages", json=BASE, headers=user["headers"]).json()["lineage"]
+def test_account_deletion_erases_lineage_data(client, user, other, publish):
+    parent = publish(user)
     branch = client.post("/api/lineages", json={**BASE, "parent_id": parent["lineage_id"]}, headers=other["headers"]).json()["lineage"]
     client.post("/api/lineages/lin_zhanzhuang100/join", headers=user["headers"])
     client.post("/api/lineages/lin_zhanzhuang100/notes", json={"body": "Legs shook."}, headers=user["headers"])

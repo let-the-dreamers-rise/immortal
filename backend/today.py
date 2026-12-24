@@ -153,8 +153,9 @@ def pick_suggestion(
     every morning, without needing to store what was shown.
     """
     # Ways of living (diet, sleep, seasons) have no length and nothing to time,
-    # so they never stand in for "what do I do right now".
-    practices = [p for p in practices if p.get("seconds") or p.get("time_min")]
+    # so they never stand in for "what do I do right now". Nor does anything
+    # that should be learned from a teacher.
+    practices = [p for p in practices if (p.get("seconds") or p.get("time_min")) and not p.get("teacher_only")]
     by_id = {p["practice_id"]: p for p in practices}
 
     def pool(kind: str) -> list:

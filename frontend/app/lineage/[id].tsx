@@ -12,6 +12,8 @@ import { goBack } from "@/src/utils/navigation";
 import { useAuth } from "@/src/context/AuthContext";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 import { LineageCard } from "@/src/lineages/LineageCard";
+import { ReviewPanel } from "@/src/lineages/ReviewPanel";
+import { ReviewStatus } from "@/src/lineages/ReviewStatus";
 import { LineagePreview } from "@/src/lineages/LineagePreview";
 import { shareLineage } from "@/src/utils/share";
 import { track } from "@/src/analytics/track";
@@ -115,9 +117,10 @@ function LineageScreen() {
 
   const { lineage: l, notes, branches, carriers } = data;
   const p = l.my_progress;
+  const open = l.review_status === "approved";
   // The latest word from whoever recorded it sits above the method, the way
   // a teacher's correction would.
-  const teacherNote = notes.find((n) => n.from_author);
+  const teacherNote = notes.find((n) => n.from_author && (n.review_status ?? "approved") === "approved");
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -164,6 +167,8 @@ function LineageScreen() {
 
         <Txt variant="body" style={{ marginTop: spacing.lg }}>{l.summary}</Txt>
 
+        <ReviewStatus lineage={l} onEdit={() => router.push({ pathname: "/lineage/new", params: { edit: l.lineage_id } })} />
+
         {/* My progress */}
         <View style={styles.progressBox}>
           {p ? (
@@ -197,14 +202,14 @@ function LineageScreen() {
           )}
         </View>
 
-        <Button
+        {open ? <Button
           label={l.practitioners > 1 ? "Invite someone to carry it with you" : "Invite someone to carry it"}
           variant="secondary"
           small
           onPress={() => shareLineage(l.lineage_id, l.title, l.daily_minutes)}
           style={{ marginTop: spacing.lg }}
           testID="lineage-invite"
-        />
+        /> : null}
 
         {teacherNote ? (
           <View style={styles.teacher} testID="lineage-teacher-note">
@@ -219,26 +224,44 @@ function LineageScreen() {
         <Section title="The method" />
         {l.author.user_id !== ARCHIVE_ID ? (
           <Txt variant="caption" style={{ marginBottom: spacing.sm }}>
-            Written by a member and not checked by Immortal. Go gently, and stop if anything feels wrong.
+            {open
+              ? "Written by a member. We read it for obvious risks before sharing it, but no doctor or teacher has approved it. Go gently, and stop if anything feels wrong."
+              : "Written by a member and not checked yet."}
           </Txt>
         ) : null}
         <Txt variant="body">{l.method}</Txt>
 
-        {l.cautions ? (
-          <View style={styles.caution}>
-            <Warning size={18} color={colors.warning} />
-            <Txt variant="bodySm" style={{ flex: 1, marginLeft: spacing.sm }}>{l.cautions}</Txt>
-          </View>
+        {l.origin ? (
+          <Txt variant="bodySm" style={{ marginTop: spacing.md }}>Where it comes from: {l.origin}</Txt>
         ) : null}
 
-        <Button
+        {l.avoid_if || l.cautions ? (
+          <View style={styles.caution} testID="lineage-cautions">
+            <Warning size={18} color={colors.warning} />
+            <View style={{ flex: 1, marginLeft: spacing.sm }}>
+              {l.avoid_if ? (
+                <>
+                  <Txt variant="label">Who should skip it, or ask first</Txt>
+                  <Txt variant="bodySm" color={colors.onSurface} style={{ marginBottom: spacing.md }}>{l.avoid_if}</Txt>
+                </>
+              ) : null}
+              <Txt variant="label">When to stop</Txt>
+              <Txt variant="bodySm" color={colors.onSurface}>{l.cautions || "Stop if anything hurts or feels wrong."}</Txt>
+            </View>
+          </View>
+        ) : null}
+        {user?.is_moderator && open && l.author.user_id !== ARCHIVE_ID ? (
+          <ReviewPanel lineageId={l.lineage_id} revision={l.revision} approved onDone={load} />
+        ) : null}
+
+        {open ? <Button
           label="Start a branch from this"
           variant="ghost"
           small
           onPress={() => router.push({ pathname: "/lineage/new", params: { parent: l.lineage_id } })}
           style={{ marginTop: spacing.lg }}
           testID="lineage-branch"
-        />
+        /> : null}
 
         {/* Field notes */}
         <Section title={`Field notes (${notes.length})`} />
@@ -257,6 +280,11 @@ function LineageScreen() {
           style={styles.input}
           testID="lineage-note-input"
         />
+        {noteKind === "adjustment" ? (
+          <Txt variant="caption" style={{ marginBottom: spacing.md, lineHeight: 16 }}>
+            An adjustment changes the practice, so it is checked before others see it.
+          </Txt>
+        ) : null}
         <Button label="Add note" small variant="secondary" onPress={addNote} disabled={noteBody.trim().length < 2} loading={busy} testID="lineage-note-submit" />
 
         {notes.map((n) => (
@@ -286,6 +314,11 @@ function LineageScreen() {
               )}
             </View>
             <Txt variant="body" style={{ marginTop: spacing.sm }}>{n.body}</Txt>
+            {n.review_status === "pending" || n.review_status === "declined" ? (
+              <Txt variant="caption" color={colors.warning} style={{ marginTop: spacing.xs }}>
+                {n.review_status === "pending" ? "WAITING FOR A SAFETY CHECK · ONLY YOU CAN SEE IT" : "KEPT PRIVATE AFTER A SAFETY CHECK"}
+              </Txt>
+            ) : null}
           </View>
         ))}
 
@@ -362,6 +395,7 @@ const styles = StyleSheet.create({
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.brandPrimary },
   caution: {
     flexDirection: "row",
+    alignItems: "flex-start",
     marginTop: spacing.lg,
     padding: spacing.md,
     borderRadius: radius.md,

@@ -330,7 +330,7 @@ export default function Settings() {
         </Pressable>
         {user?.is_moderator ? (
           <Pressable onPress={() => router.push("/moderation")} style={styles.logout} testID="settings-moderation-link">
-            <Txt variant="bodySm" color={colors.onSurfaceSecondary}>Review reports</Txt>
+            <Txt variant="bodySm" color={colors.onSurfaceSecondary}>Check practices and reports</Txt>
           </Pressable>
         ) : null}
         {user?.is_moderator ? (

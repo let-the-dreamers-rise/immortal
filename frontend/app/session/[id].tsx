@@ -25,6 +25,7 @@ import { shareApp } from "@/src/utils/share";
 import { rememberGuestPractice } from "@/src/utils/guestPractice";
 import { MoveFigure } from "@/src/practice/figure/MoveFigure";
 import { moveFor, stillsFor } from "@/src/practice/figure/moves";
+import { SafetyDetails, type Safety } from "@/src/safety/SafetyDetails";
 import { StepDetailCard, type StepDetail } from "@/src/practice/StepDetail";
 import { CourseTomorrow } from "@/src/course/CourseToday";
 import { courseDayOf, type CourseProgress } from "@/src/course/types";
@@ -50,6 +51,10 @@ type Practice = {
   week?: number;
   notice?: string;
   safety_note?: string | null;
+  safety?: Safety;
+  teacher_only?: boolean;
+  /** How long the short version is, when five minutes is too much to start with. */
+  short_seconds?: number;
 };
 
 // A step that itself says how to breathe gets no separate breath cue under
@@ -143,13 +148,14 @@ export default function Session() {
     load();
   }, [load]);
 
+  const shortSeconds = p?.short_seconds ?? SHORT_SECONDS;
   const total = useMemo(() => {
     if (!p) return 300;
     if (p.seconds) return p.seconds;
     const full = Math.max(60, (p.time_min || 5) * 60);
-    return short ? Math.min(full, SHORT_SECONDS) : full;
-  }, [p, short]);
-  const canShorten = !!p && !p.seconds && (p.time_min || 0) * 60 > SHORT_SECONDS;
+    return short ? Math.min(full, shortSeconds) : full;
+  }, [p, short, shortSeconds]);
+  const canShorten = !!p && !p.seconds && (p.time_min || 0) * 60 > shortSeconds;
 
   const steps = p?.instructions?.length ? p.instructions : ["Rest the attention on the breath."];
   // Each step ends at its share of the total, weighted by how long it takes:
@@ -181,6 +187,14 @@ export default function Session() {
   // A gentle tap on each new step, so the eyes can stay closed.
   const lastStep = useRef(0);
   const [showHow, setShowHow] = useState(false);
+  const [showSafety, setShowSafety] = useState(false);
+  const scroller = useRef<ScrollView>(null);
+  const safetyY = useRef(0);
+  const toggleSafety = () => {
+    setShowSafety(!showSafety);
+    // It opens below the fold, so bring it up to where it can be read.
+    if (!showSafety) setTimeout(() => scroller.current?.scrollTo({ y: safetyY.current, animated: true }), 60);
+  };
   useEffect(() => {
     if (phase === "running" && step !== lastStep.current) {
       tap();
@@ -310,6 +324,19 @@ export default function Session() {
       <View style={styles.container}>
         {top}
         {loadErr ? <ErrorState message={loadErr} onRetry={load} /> : <Loading />}
+      </View>
+    );
+  }
+
+  if (p.teacher_only) {
+    return (
+      <View style={styles.container}>
+        {top}
+        <View style={{ padding: spacing.xl }} testID="session-teacher-only">
+          <Txt variant="title">This one belongs with a teacher</Txt>
+          <Txt variant="body" style={{ marginTop: spacing.md }}>{p.safety_note}</Txt>
+          <Button label="Read about it" onPress={() => router.replace(`/practice/${p.practice_id}`)} style={{ marginTop: spacing.xl }} />
+        </View>
       </View>
     );
   }
@@ -487,7 +514,7 @@ export default function Session() {
     <View style={styles.container}>
       <Landscape scene={scene} veil={0.55} />
       {top}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body}>
+      <ScrollView ref={scroller} style={{ flex: 1 }} contentContainerStyle={styles.body}>
         {move ? (
           <MoveFigure
             move={move}
@@ -504,7 +531,7 @@ export default function Session() {
             <Txt variant="bodySm" center style={{ marginTop: spacing.xs }}>{p.notice}</Txt>
             {/* Above the first step, so a caution is never below the fold. */}
             {p.safety_note ? (
-              <Txt variant="caption" center color={colors.muted} style={{ marginTop: spacing.sm, lineHeight: 16 }} testID="session-safety">
+              <Txt variant="caption" center color={colors.onSurface} style={{ marginTop: spacing.sm, lineHeight: 16 }} testID="session-safety">
                 {p.safety_note}
               </Txt>
             ) : null}
@@ -527,9 +554,21 @@ export default function Session() {
           </View>
         ) : null}
         {phase === "ready" && p.safety_note && !p.notice ? (
-          <Txt variant="caption" center color={colors.warning} style={{ marginTop: spacing.lg, maxWidth: 320 }}>
+          <Txt variant="bodySm" center color={colors.onSurface} style={{ marginTop: spacing.lg, maxWidth: 320 }}>
             {p.safety_note}
           </Txt>
+        ) : null}
+        {phase === "ready" && p.safety ? (
+          <View onLayout={(e) => (safetyY.current = e.nativeEvent.layout.y)} style={{ alignSelf: "stretch", alignItems: "center", marginTop: spacing.md }}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSafety }} onPress={toggleSafety} hitSlop={10} testID="session-safety-toggle">
+              <Txt variant="bodySm" color={colors.brandPrimary}>{showSafety ? "Hide" : "Who should skip this, and when to stop"}</Txt>
+            </Pressable>
+            {showSafety ? (
+              <View style={{ alignSelf: "stretch", maxWidth: 480, width: "100%" }}>
+                <SafetyDetails safety={p.safety} showSources={false} />
+              </View>
+            ) : null}
+          </View>
         ) : null}
       </ScrollView>
 
@@ -544,7 +583,7 @@ export default function Session() {
             <View style={styles.options}>
               {canShorten ? (
                 <>
-                  <Chip label="5 min" active={short} onPress={() => setShort(true)} testID="session-short" />
+                  <Chip label={`${Math.round(shortSeconds / 60)} min`} active={short} onPress={() => setShort(true)} testID="session-short" />
                   <Chip label={`Full ${p.time_min} min`} active={!short} onPress={() => setShort(false)} testID="session-full" />
                 </>
               ) : null}

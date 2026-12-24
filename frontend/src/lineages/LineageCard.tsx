@@ -5,6 +5,7 @@ import { GitBranch, NotePencil, UsersThree } from "@/src/components/icons";
 import { Txt } from "@/src/components/ui";
 import { colors, radius, spacing } from "@/src/theme";
 
+import { STATUS_LABEL } from "./ReviewStatus";
 import { horizonLabel, type Lineage } from "./types";
 import { plural } from "@/src/utils/format";
 
@@ -25,6 +26,10 @@ export function LineageCard({ lineage }: { lineage: Lineage }) {
       </View>
       <Txt variant="title" style={{ fontSize: 20, marginTop: 2 }}>{lineage.title}</Txt>
       <Txt variant="bodySm" numberOfLines={2} style={{ marginTop: spacing.xs }}>{lineage.summary}</Txt>
+
+      {lineage.is_author && lineage.review_status !== "approved" ? (
+        <Txt variant="caption" color={colors.warning} style={{ marginTop: spacing.md }}>{STATUS_LABEL[lineage.review_status]}</Txt>
+      ) : null}
 
       {p ? (
         <View style={{ marginTop: spacing.md }}>

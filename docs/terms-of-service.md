@@ -1,6 +1,6 @@
 # Terms of Service — Immortal
 
-**Last updated: 18 September 2026**
+**Last updated: 25 December 2026**
 
 These terms are the agreement between you and **Ashwin Goyal**, an individual developer based in India ("we", "us") covering your use of the Immortal app.
 
@@ -26,6 +26,8 @@ Talk to a qualified healthcare professional before starting any new physical or 
 - have epilepsy or a seizure disorder
 - have a psychiatric condition, or a personal or family history of psychosis
 - have glaucoma, retinal problems, or recent eye surgery
+- have osteoporosis, or have ever broken a bone in your spine
+- have diabetes and take insulin or tablets for it
 - have a recent injury, surgery, or any condition affecting balance or mobility
 - take medication that affects blood pressure, heart rate, or consciousness
 
@@ -35,7 +37,7 @@ Talk to a qualified healthcare professional before starting any new physical or 
 
 ## 2. Breath practices specifically
 
-Some practices in the app involve slowing or holding the breath.
+Some practices in the app involve slowing the breath. **None of them asks you to hold it.** If you learned breath holding somewhere else, or are thinking of adding it:
 
 - **Never practise breath retention in or near water.** Breath-holding before or during swimming can cause blackout without warning and has killed experienced swimmers.
 - **Never practise breath retention while driving** or operating anything where losing consciousness would be dangerous.
@@ -81,7 +83,9 @@ When you mark an entry public, you are choosing to publish it to other users. Ot
 
 Lineages and field notes have one more rule: **do not post a method that is likely to hurt someone who follows it** (for example, long breath-holding, fasting beyond a day, or anything that tells people to stop medical treatment). Write cautions honestly.
 
-**Reporting and blocking.** Every post, reply, lineage, note, circle and profile has a report option, and you can block any member. When several members report the same item it is hidden until a moderator reviews it. We review reports and may remove content that breaks these rules and suspend or terminate accounts that do so. We are not obliged to monitor content, and we do not pre-screen it.
+**Lineages are read before they are shared.** When you record a lineage, only you can see it until we have read it for obvious risks. We may approve it, ask you to change it, or decline it, and we can take one down again later. Field notes that change a practice, or that mention something risky, are read first too. **This is a check for obvious risks. It is not a medical review**, it does not mean a practice is safe for you, and we can miss things. You remain responsible for what you write, and for what you choose to practise.
+
+**Reporting and blocking.** Every post, reply, lineage, note, circle and profile has a report option, and you can block any member. When several members report the same item it is hidden until a moderator reviews it. We review reports and may remove content that breaks these rules and suspend or terminate accounts that do so. Apart from lineages and the field notes described above, we do not read content before it appears, and we are not obliged to monitor it.
 
 ---
 
