@@ -16,6 +16,7 @@ import { LineagePreview } from "@/src/lineages/LineagePreview";
 import { shareLineage } from "@/src/utils/share";
 import { track } from "@/src/analytics/track";
 import { horizonLabel, NOTE_KINDS, type LineageDetail, type LineageNote } from "@/src/lineages/types";
+import { plural, shortDate } from "@/src/utils/format";
 
 export default function LineageRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -172,7 +173,7 @@ function LineageScreen() {
                 <View style={[styles.fill, { width: `${Math.max(2, p.percent)}%` }]} />
               </View>
               <Txt variant="caption">
-                {p.days_practised} OF {l.horizon_days} DAYS PRACTISED. MISSED DAYS COST NOTHING.
+                {p.days_practised} OF {plural(l.horizon_days, "DAY", "DAYS")} PRACTISED. MISSED DAYS COST NOTHING.
               </Txt>
               <Button
                 label={p.checked_in_today ? "Logged for today" : "I practised today"}
@@ -267,7 +268,7 @@ function LineageScreen() {
                 <Txt variant="caption">
                   {n.from_author ? "RECORDED IT · " : ""}
                   {n.kind.toUpperCase()}
-                  {n.day ? ` · DAY ${n.day}` : ""} · {new Date(n.created_at).toLocaleDateString()}
+                  {n.day ? ` · DAY ${n.day}` : ""} · {shortDate(n.created_at)}
                 </Txt>
               </View>
               {n.user_id === user?.user_id ? (
@@ -302,7 +303,7 @@ function LineageScreen() {
               <Pressable key={c.user_id} style={styles.carrier} onPress={() => router.push(`/user/${c.user_id}`)}>
                 <Avatar name={c.display_name} uri={c.picture} size={32} />
                 <Txt variant="label" style={{ flex: 1, marginLeft: spacing.md }}>{c.display_name ?? "A practitioner"}</Txt>
-                <Txt variant="caption">{c.days_practised} DAYS</Txt>
+                <Txt variant="caption">{plural(c.days_practised, "DAY", "DAYS")}</Txt>
               </Pressable>
             ))}
           </>

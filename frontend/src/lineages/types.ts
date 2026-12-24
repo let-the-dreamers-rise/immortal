@@ -88,7 +88,7 @@ export function horizonLabel(days: number): string {
     return `${years} ${years === 1 ? "year" : "years"}`;
   }
   if (days >= 60) return `${Math.round(days / 30)} months`;
-  return `${days} days`;
+  return `${days} ${days === 1 ? "day" : "days"}`;
 }
 
 export const NOTE_KINDS: { key: LineageNote["kind"]; label: string }[] = [

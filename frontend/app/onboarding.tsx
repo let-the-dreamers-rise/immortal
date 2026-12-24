@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Txt } from "@/src/components/ui";
 import { useAuth } from "@/src/context/AuthContext";
 import { apiFetch, errorMessage } from "@/src/api/client";
+import { claimGuestPractice } from "@/src/utils/guestPractice";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 
 // Immortal is Chinese Dao practice and nothing else, so there is no path to
@@ -26,6 +27,8 @@ export default function Onboarding() {
         method: "POST",
         body: { intention: intention.trim() || "To practise a little, every day.", path_choice: "dao" },
       });
+      // Breaths taken on the welcome page before signing up count as today.
+      await claimGuestPractice();
       setUser(res.user);
     } catch (e) {
       setError(errorMessage(e));

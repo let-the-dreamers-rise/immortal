@@ -119,6 +119,8 @@ def test_report_validation(client, user, other):
 
 def test_moderator_can_suspend(client, user, other, monkeypatch):
     monkeypatch.setenv("ADMIN_EMAILS", user["email"])
+    # Moderators need a proven address (safety.is_admin).
+    run(server.db.users.update_one({"user_id": user["user"]["user_id"]}, {"$set": {"email_verified": True}}))
     log = _share(client, other, "something awful")
     client.post("/api/reports", json={"kind": "log", "target_id": log["log_id"], "reason": "hate"}, headers=user["headers"])
 
@@ -156,21 +158,11 @@ def test_session_tokens_are_stored_hashed(client, user):
     assert run(server.db.user_sessions.find_one({"session_token": server.token_hash(token)})) is not None
 
 
-def test_legacy_plaintext_session_still_works_and_is_migrated(client, user):
-    raw = "legacy-token-" + "x" * 30
-    run(
-        server.db.user_sessions.insert_one(
-            {
-                "session_token": raw,
-                "user_id": user["user"]["user_id"],
-                "created_at": datetime.now(timezone.utc),
-                "expires_at": datetime.now(timezone.utc) + timedelta(days=1),
-            }
-        )
-    )
-    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {raw}"}).status_code == 200
-    assert run(server.db.user_sessions.find_one({"session_token": raw})) is None
-    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {raw}"}).status_code == 200
+def test_a_stored_session_hash_is_not_a_login(client, user):
+    stored = run(server.db.user_sessions.find_one({"user_id": user["user"]["user_id"]}))["session_token"]
+    assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {stored}"}).status_code == 401
+    # The real token still works afterwards.
+    assert client.get("/api/auth/me", headers=user["headers"]).status_code == 200
 
 
 def test_change_password_keeps_this_device_signed_in(client, user):
@@ -204,7 +196,8 @@ def test_forwarded_for_cannot_dodge_the_ip_throttle(client):
         r = client.post(
             "/api/auth/login",
             json={"email": f"nobody{i}@example.com", "password": "whatever1"},
-            headers={"X-Forwarded-For": f"10.0.0.{i}"},
+            # The caller picks the left entries; Cloud Run appends the real one.
+            headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.7"},
         )
         codes.append(r.status_code)
     assert 429 in codes
@@ -282,3 +275,58 @@ def test_first_ever_suggestion_is_a_seated_minute(client, user):
     for hours in range(-12, 15):
         s = client.get("/api/today", headers={**user["headers"], "X-UTC-Offset": str(hours * 60)}).json()["suggestion"]
         assert s["seconds"], (hours, s["practice_id"])
+
+
+def test_a_note_can_be_added_to_a_counted_day_by_its_owner_only(client, user, other):
+    log = client.post("/api/logs", json={"practice_ids": ["micro-dantian-breaths"]}, headers=user["headers"]).json()["log"]
+    r = client.patch(f"/api/logs/{log['log_id']}", json={"body": " calm ", "mood": "still"}, headers=user["headers"])
+    assert r.status_code == 200
+    assert r.json()["log"]["body"] == "calm" and r.json()["log"]["mood"] == "still"
+    assert r.json()["log"]["nothing_happened"] is False
+    assert client.patch(f"/api/logs/{log['log_id']}", json={"mood": "furious"}, headers=user["headers"]).status_code == 400
+    assert client.patch(f"/api/logs/{log['log_id']}", json={"body": "mine"}, headers=other["headers"]).status_code == 404
+
+
+def test_alternating_time_zones_cannot_farm_stage_checkins(client, user):
+    h = user["headers"]
+    assert client.post("/api/path/stages/1/start", headers=h).status_code == 200
+    for i in range(6):
+        tz = "Etc/GMT+12" if i % 2 else "Etc/GMT-14"
+        r = client.post("/api/logs", json={"stage_order": 1}, headers={**h, "X-Timezone": tz})
+        assert r.status_code == 200
+    prog = run(server.db.path_progress.find_one({"user_id": user["user"]["user_id"]}))
+    assert prog["stages"]["1"]["checkins"] <= 2
+
+
+def test_suspended_members_vanish_from_the_feed_and_profiles(client, user, other):
+    log = client.post("/api/logs", json={"visibility": "public", "body": "shared words"}, headers=other["headers"]).json()["log"]
+    run(server.db.users.update_one({"user_id": other["user"]["user_id"]}, {"$set": {"suspended": True}}))
+    feed = client.get("/api/logs/feed", headers=user["headers"]).json()["logs"]
+    assert log["log_id"] not in [l["log_id"] for l in feed]
+    assert client.get(f"/api/community/users/{other['user']['user_id']}", headers=user["headers"]).status_code == 404
+    run(server.db.users.update_one({"user_id": other["user"]["user_id"]}, {"$set": {"suspended": False}}))
+
+
+def test_huge_numbers_are_refused_not_a_500(client, user):
+    assert client.post("/api/logs", json={"stage_order": 10**20}, headers=user["headers"]).status_code == 422
+    r = client.post("/api/events", json={"device_id": "d" * 12, "events": [{"name": "app_open", "props": {"x": 10**20}}]})
+    assert r.status_code < 500
+
+
+def test_blank_comment_is_refused(client, user):
+    log = client.post("/api/logs", json={"visibility": "public", "body": "hello all"}, headers=user["headers"]).json()["log"]
+    assert client.post(f"/api/logs/{log['log_id']}/comments", json={"body": "   "}, headers=user["headers"]).status_code == 422
+    assert client.patch(f"/api/logs/{log['log_id']}", json={"body": " "}, headers=user["headers"]).status_code == 400
+
+
+def test_a_new_unproven_account_on_an_admin_address_is_not_a_moderator():
+    import safety
+    from datetime import datetime, timezone
+    import os
+    os.environ["ADMIN_EMAILS"] = "owner@example.com"
+    late = {"email": "Owner@example.com", "created_at": datetime(2027, 1, 1, tzinfo=timezone.utc)}
+    early = {"email": "owner@example.com", "created_at": datetime(2026, 10, 1, tzinfo=timezone.utc)}
+    proven = {**late, "email_verified": True}
+    assert not safety.is_admin(late)
+    assert safety.is_admin(early) and safety.is_admin(proven)
+    os.environ.pop("ADMIN_EMAILS")

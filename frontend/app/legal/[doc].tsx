@@ -1,5 +1,6 @@
 // Terms and Privacy Policy, readable in the app and on the web at
-// /legal/terms and /legal/privacy (the address Google Play asks for).
+// /legal/terms, /legal/privacy and /legal/delete-account (the addresses
+// Google Play asks for).
 // Open to everyone, signed in or not.
 import { ScrollView, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -8,6 +9,38 @@ import { CaretLeft } from "@/src/components/icons";
 
 import { Txt } from "@/src/components/ui";
 import { PRIVACY, TERMS } from "@/src/legal/generated";
+
+// The public page Google Play asks for: how to delete an Immortal account and
+// its data, readable without signing in, at /legal/delete-account.
+const DELETE_ACCOUNT = `# Delete your Immortal account
+
+Immortal is a daily Daoist practice app by **Ashwin Goyal**.
+
+## Delete it yourself, in the app
+
+- Open Immortal and sign in.
+- Go to **Settings**, then **Delete account**.
+- Type DELETE to confirm. Your account is deleted at once.
+
+## Or ask us by email
+
+If you can no longer sign in, email **ashwingoyal2006@gmail.com** from the address you signed up with, with the subject "Delete my Immortal account". We delete it within 30 days and reply when it is done.
+
+## What is deleted
+
+- Your profile, email address and password
+- Every journal entry, comment and field note
+- Lineages you recorded and the days you logged
+- Practice circles you hosted and circles you joined
+- Who you follow, who follows you, reminders, reports you sent and blocks
+- Usage events tied to your account
+
+Nothing is kept in anonymised form. Backup copies cycle out within 30 days.
+
+## What is not deleted
+
+A membership bought through Google Play or the App Store is not cancelled by deleting your account. Cancel it in your store account settings.
+`;
 import { goBack } from "@/src/utils/navigation";
 import { colors, fonts, spacing } from "@/src/theme";
 
@@ -66,7 +99,7 @@ export default function LegalScreen() {
   const { doc } = useLocalSearchParams<{ doc: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const source = doc === "privacy" ? PRIVACY : TERMS;
+  const source = doc === "privacy" ? PRIVACY : doc === "delete-account" ? DELETE_ACCOUNT : TERMS;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>

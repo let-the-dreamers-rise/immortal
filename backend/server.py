@@ -25,13 +25,14 @@ from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from motor.motor_asyncio import AsyncIOMotorClient
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from starlette.middleware.cors import CORSMiddleware
 
 import analytics
 import auth_extra
 import billing
 import lineages
+import reminders
 import safety
 from localtime import client_tz, local_date, local_now
 from seed_lineages import ARCHIVE_USER, FOUNDING_LINEAGES
@@ -154,6 +155,7 @@ def public_user(u: dict) -> dict:
         "reminder_enabled": u.get("reminder_enabled", False),
         "reminder_hour": u.get("reminder_hour", 8),
         "reminder_minute": u.get("reminder_minute", 0),
+        "email_reminder_enabled": u.get("email_reminder_enabled", False),
         "created_at": u.get("created_at"),
         "auth_provider": u.get("auth_provider", "email"),
         "has_password": bool(u.get("hashed_password")),
@@ -209,6 +211,14 @@ def client_ip(request: Request) -> str:
     whatever the caller chose to send, so reading it let anyone dodge the
     per-IP throttle by changing one header.
     """
+    # uvicorn 0.25 with --forwarded-allow-ips='*' puts the LEFTMOST entry in
+    # request.client, which the caller controls. Cloud Run appends the address
+    # it actually saw, so the rightmost entry is the one to trust.
+    xff = request.headers.get("x-forwarded-for", "")
+    if xff:
+        last = xff.split(",")[-1].strip()
+        if last:
+            return last[:64]
     return request.client.host if request.client else "unknown"
 
 
@@ -259,12 +269,10 @@ async def get_current_user(authorization: Optional[str] = Header(default=None)) 
     if not token or len(token) > 200:
         raise HTTPException(status_code=401, detail="Invalid session")
     session = await db.user_sessions.find_one({"session_token": token_hash(token)}, {"_id": 0})
-    if not session:
-        # Sessions created before tokens were hashed: accept once, then store
-        # the hash in place of the raw token.
-        session = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
-        if session:
-            await db.user_sessions.update_one({"session_token": token}, {"$set": {"session_token": token_hash(token)}})
+    # No fallback to matching the raw token: every stored value is a hash now,
+    # so that fallback let a copy of the database (a backup, an export) log in
+    # as anyone by presenting a stored hash. Sessions from before hashing
+    # simply sign in again.
     if not session:
         raise HTTPException(status_code=401, detail="Invalid session")
     exp = session["expires_at"]
@@ -581,6 +589,9 @@ async def today(user: dict = Depends(get_current_user), tz: tzinfo = Depends(cli
             stage = st
             break
         if state == "available" and stage is None:
+            # Never point a free member at a stage that would refuse them.
+            if st.get("year", 1) >= 2 and billing.enforcing() and not billing.user_is_premium(user):
+                continue
             stage = st
 
     docs = await db.practices.find({"status": "approved"}, {"_id": 0}).to_list(500)
@@ -719,7 +730,7 @@ class LogIn(BaseModel):
     mood: Optional[str] = None  # still | open | tired | restless | light
     nothing_happened: bool = False
     practice_ids: List[str] = Field(default_factory=list, max_length=10)
-    stage_order: Optional[int] = None
+    stage_order: Optional[int] = Field(default=None, ge=1, le=99)
     visibility: str = "private"  # private | public
     # Seconds spent in a guided session, when the log comes from one.
     duration_seconds: Optional[int] = Field(default=None, ge=0, le=6 * 3600)
@@ -756,9 +767,13 @@ async def bump_stage_checkin(user_id: str, stage_order: Optional[int], day: str)
     st = progress.get("stages", {}).get(str(stage_order), {})
     if st.get("started_at"):
         await db.path_progress.update_one(
-            {"user_id": user_id, f"stages.{stage_order}.last_checkin_date": {"$ne": day}},
+            # Every date ever counted, not just the last one: the day comes from
+            # the caller's time zone, so alternating far-apart zones used to give
+            # a "new" day on each save and cleared a stage in a minute.
+            {"user_id": user_id, f"stages.{stage_order}.checkin_dates": {"$ne": day}},
             {
                 "$inc": {f"stages.{stage_order}.checkins": 1},
+                "$addToSet": {f"stages.{stage_order}.checkin_dates": day},
                 "$set": {f"stages.{stage_order}.last_checkin_date": day, "updated_at": now_utc()},
             },
         )
@@ -843,6 +858,35 @@ async def feed(user: dict = Depends(get_current_user)):
     return {"logs": docs}
 
 
+class LogNoteIn(BaseModel):
+    body: Optional[str] = Field(default="", max_length=5000)
+    mood: Optional[str] = None
+
+
+@api.patch("/logs/{log_id}")
+async def add_log_note(log_id: str, body: LogNoteIn, user: dict = Depends(get_current_user)):
+    """Add a word or a mood to a day already counted.
+
+    A finished session counts the day at once, so closing the app on the
+    "Finished" screen never loses it; the note comes after, if at all.
+    """
+    if body.mood is not None and body.mood not in MOODS:
+        raise HTTPException(status_code=400, detail="Invalid mood")
+    text = (body.body or "").strip()
+    existing = await db.logs.find_one({"log_id": log_id, "user_id": user["user_id"], "deleted_at": None}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Log not found")
+    if existing.get("visibility") == "public" and not text:
+        raise HTTPException(status_code=400, detail="A shared reflection needs a few words.")
+    res = await db.logs.update_one(
+        {"log_id": log_id, "user_id": user["user_id"], "deleted_at": None},
+        {"$set": {"body": text, "mood": body.mood, "nothing_happened": not text}},
+    )
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Log not found")
+    return {"log": await db.logs.find_one({"log_id": log_id}, {"_id": 0, "deleted_at": 0})}
+
+
 @api.delete("/logs/{log_id}")
 async def delete_log(log_id: str, user: dict = Depends(get_current_user)):
     res = await db.logs.update_one(
@@ -859,6 +903,11 @@ async def delete_log(log_id: str, user: dict = Depends(get_current_user)):
 # ---------------------------------------------------------------------------
 class CommentIn(BaseModel):
     body: str = Field(min_length=1, max_length=1000)
+
+    @field_validator("body", mode="before")
+    @classmethod
+    def _trim(cls, v):
+        return v.strip() if isinstance(v, str) else v
 
 
 async def enrich_comments(docs: List[dict]) -> List[dict]:
@@ -925,25 +974,6 @@ async def delete_comment(comment_id: str, user: dict = Depends(get_current_user)
     if res.matched_count == 0:
         raise HTTPException(status_code=404, detail="Comment not found")
     return {"ok": True}
-
-
-# ---------------------------------------------------------------------------
-# Daily reminder preferences (scheduled locally on device)
-# ---------------------------------------------------------------------------
-class ReminderIn(BaseModel):
-    enabled: bool
-    hour: int = Field(ge=0, le=23)
-    minute: int = Field(ge=0, le=59)
-
-
-@api.patch("/profile/reminder")
-async def set_reminder(body: ReminderIn, user: dict = Depends(get_current_user)):
-    await db.users.update_one(
-        {"user_id": user["user_id"]},
-        {"$set": {"reminder_enabled": body.enabled, "reminder_hour": body.hour, "reminder_minute": body.minute}},
-    )
-    user = await db.users.find_one({"user_id": user["user_id"]}, {"_id": 0})
-    return {"user": public_user(user)}
 
 
 # ---------------------------------------------------------------------------
@@ -1098,7 +1128,8 @@ async def get_meetup(meetup_id: str, user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Meetup not found")
     card = await meetup_card(m, user["user_id"])
     rsvps = await db.rsvps.find({"meetup_id": meetup_id}, {"_id": 0}).to_list(300)
-    ids = [r["user_id"] for r in rsvps]
+    hidden = await safety.hidden_user_ids(db, user["user_id"])
+    ids = [r["user_id"] for r in rsvps if r["user_id"] not in hidden]
     users = {u["user_id"]: u async for u in db.users.find({"user_id": {"$in": ids}}, {"_id": 0})}
     attendees = [
         {"user_id": uid, "display_name": users.get(uid, {}).get("display_name"), "picture": users.get(uid, {}).get("picture")}
@@ -1110,7 +1141,10 @@ async def get_meetup(meetup_id: str, user: dict = Depends(get_current_user)):
 @api.post("/meetups/{meetup_id}/rsvp")
 async def rsvp(meetup_id: str, body: RsvpIn, user: dict = Depends(get_current_user)):
     m = await db.meetups.find_one({"meetup_id": meetup_id, "deleted_at": None}, {"_id": 0})
-    if not m:
+    if not m or (
+        m["host_id"] != user["user_id"]
+        and (m.get("hidden") or m["host_id"] in await safety.hidden_user_ids(db, user["user_id"]))
+    ):
         raise HTTPException(status_code=404, detail="Meetup not found")
     if not body.waiver_accepted:
         raise HTTPException(status_code=400, detail="Please accept the liability waiver to join")
@@ -1320,6 +1354,7 @@ api.include_router(
 api.include_router(billing.build_router(db, get_current_user, public_user))
 api.include_router(lineages.build_router(db, get_current_user, hidden_user_ids=lambda uid: safety.hidden_user_ids(db, uid)))
 api.include_router(safety.build_router(db, get_current_user))
+api.include_router(reminders.build_router(db, get_current_user, public_user))
 
 
 async def optional_user(authorization: Optional[str] = Header(default=None)) -> Optional[dict]:
@@ -1456,6 +1491,7 @@ INDEXES = [
     ("logs", [("user_id", 1), ("created_at", -1)], {}),
     ("logs", [("visibility", 1), ("created_at", -1)], {}),
     ("users", [("last_practised", -1)], {}),
+    ("users", "email_reminder_enabled", {}),
     ("path_progress", "user_id", {"unique": True}),
     ("blocks", [("blocker_id", 1), ("blocked_id", 1)], {"unique": True}),
     ("blocks", "blocked_id", {}),

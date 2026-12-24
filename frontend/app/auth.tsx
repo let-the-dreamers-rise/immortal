@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Linking, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -183,6 +183,24 @@ export default function AuthScreen() {
         {mode === "login" && providers.password_reset && (
           <Pressable onPress={() => switchTo("forgot")} style={{ alignSelf: "flex-end" }} testID="auth-forgot-link">
             <Txt variant="bodySm" color={colors.brandPrimary} weight="semi">Forgot password?</Txt>
+          </Pressable>
+        )}
+        {/* Without email set up there is no reset form, and a member who
+            forgot their password had no way back at all. */}
+        {mode === "login" && !providers.password_reset && (
+          <Pressable
+            onPress={() =>
+              Linking.openURL(
+                "mailto:ashwingoyal2006@gmail.com?subject=" +
+                  encodeURIComponent("Immortal: I forgot my password") +
+                  "&body=" +
+                  encodeURIComponent("Please help me back into my account. I am writing from the email I signed up with."),
+              ).catch(() => {})
+            }
+            style={{ alignSelf: "flex-end" }}
+            testID="auth-forgot-mail"
+          >
+            <Txt variant="bodySm" color={colors.brandPrimary} weight="semi">Forgot password? Email us</Txt>
           </Pressable>
         )}
 
