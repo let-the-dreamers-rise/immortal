@@ -5,7 +5,12 @@ import { Platform, Share } from "react-native";
 import { notify } from "./feedback";
 import { track } from "@/src/analytics/track";
 
-export const APP_URL = "https://immortal-app-14903.web.app";
+// The public web address. On the web it is whatever address the app was opened at;
+// phone builds get it from EXPO_PUBLIC_APP_URL (eas.json).
+export const APP_URL =
+  (Platform.OS === "web" && typeof window !== "undefined" && window.location?.origin) ||
+  process.env.EXPO_PUBLIC_APP_URL ||
+  "https://immortal-app-14903.web.app";
 
 const TEXT = "Five quiet minutes a day of Chinese Daoist practice, guided step by step. Try three breaths, no account needed:";
 
