@@ -5,7 +5,7 @@ import { GitBranch, NotePencil, UsersThree } from "@/src/components/icons";
 import { Txt } from "@/src/components/ui";
 import { colors, radius, spacing } from "@/src/theme";
 
-import { horizonLabel, type Lineage } from "./types";
+import { horizonLabel, minutesLabel, type Lineage } from "./types";
 import { plural } from "@/src/utils/format";
 
 export function LineageCard({ lineage }: { lineage: Lineage }) {
@@ -18,8 +18,8 @@ export function LineageCard({ lineage }: { lineage: Lineage }) {
       testID={`lineage-${lineage.lineage_id}`}
     >
       <View style={styles.top}>
-        <Txt variant="caption" color={colors.brandPrimary}>
-          {horizonLabel(lineage.horizon_days).toUpperCase()} · {lineage.daily_minutes} MIN A DAY
+        <Txt variant="caption" color={colors.brandPrimary} style={{ flex: 1 }}>
+          {horizonLabel(lineage.horizon_days).toUpperCase()} · {minutesLabel(lineage).toUpperCase()}
         </Txt>
         {lineage.chinese ? <Txt variant="label" color={colors.brandSecondary}>{lineage.chinese}</Txt> : null}
       </View>

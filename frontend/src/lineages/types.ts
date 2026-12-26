@@ -19,6 +19,8 @@ export type Lineage = {
   cautions: string;
   horizon_days: number;
   daily_minutes: number;
+  /** Where a newcomer starts, when that is shorter. Missing from an older server. */
+  start_minutes?: number | null;
   based_on_practice_id: string | null;
   parent_id: string | null;
   created_at: string;
@@ -48,6 +50,8 @@ export type LineagePreview = {
   summary: string;
   horizon_days: number;
   daily_minutes: number;
+  /** Where a newcomer starts, when that is shorter. Missing from an older server. */
+  start_minutes?: number | null;
   author_name: string | null;
   practitioners: number;
   carried_recently: number;
@@ -97,3 +101,10 @@ export const NOTE_KINDS: { key: LineageNote["kind"]; label: string }[] = [
   { key: "caution", label: "Caution" },
   { key: "question", label: "Question" },
 ];
+
+/** "Starts at 5 min, grows to 15", or just the minutes when there is nothing to grow into. */
+export function minutesLabel(l: { daily_minutes: number; start_minutes?: number | null }): string {
+  return l.start_minutes && l.start_minutes < l.daily_minutes
+    ? `Starts at ${l.start_minutes} min, grows to ${l.daily_minutes}`
+    : `${l.daily_minutes} min a day`;
+}

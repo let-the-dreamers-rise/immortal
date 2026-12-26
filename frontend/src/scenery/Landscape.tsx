@@ -2,7 +2,7 @@
 // moves, so the page feels alive without anything asking for attention.
 import { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, View, type ViewStyle } from "react-native";
-import { Image } from "expo-image";
+import { Image, type ImageContentPosition } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { SCENES, type Scene } from "./scenes";
@@ -14,7 +14,7 @@ type Props = {
   veilColor?: string;
   /** Fade the bottom edge into this colour, for a picture that ends a section. */
   fadeTo?: string;
-  position?: "top" | "center" | "bottom";
+  position?: ImageContentPosition;
   style?: ViewStyle;
 };
 

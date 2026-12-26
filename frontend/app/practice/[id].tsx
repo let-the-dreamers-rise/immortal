@@ -10,7 +10,9 @@ import { Button, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage, mediaUri } from "@/src/api/client";
 import { goBack } from "@/src/utils/navigation";
 import { StepDetailCard, type StepDetail } from "@/src/practice/StepDetail";
-import { stillsFor } from "@/src/practice/figure/moves";
+import { useScreenFocused } from "@/src/utils/layout";
+import { MoveFigure } from "@/src/practice/figure/MoveFigure";
+import { coverMove, stillsFor } from "@/src/practice/figure/moves";
 import { LearnSection, type Learn } from "@/src/practice/LearnSection";
 import { Landscape } from "@/src/scenery/Landscape";
 import { Seal } from "@/src/scenery/Seal";
@@ -47,6 +49,7 @@ function sceneFor(category: string): Scene {
 
 export default function PracticeDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const focused = useScreenFocused();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [p, setP] = useState<Practice | null>(null);
@@ -78,6 +81,9 @@ export default function PracticeDetail() {
   const minutes = p.seconds ? `${p.seconds} sec` : p.time_min > 5 ? "5 min or longer" : `${p.time_min} min`;
   const logToday = () => router.push(`/log/new?practice=${p.practice_id}`);
 
+  // The library's own pose, moving, so the page shows the practice before it explains it.
+  const firstMove = p.has_illustration ? null : coverMove(p.practice_id);
+
   const grad: [string, string] = ["#8C9A86", "#5E6C58"];
 
   return (
@@ -88,29 +94,34 @@ export default function PracticeDetail() {
           {p.has_illustration ? (
             <Image source={{ uri: mediaUri(p.illustration_url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={400} />
           ) : (
-            <Landscape scene={sceneFor(p.category)} position="center" />
+            <Landscape scene={sceneFor(p.category)} veil={0.15} fadeTo={colors.surface} position="center" />
           )}
-          <LinearGradient colors={["rgba(26,25,24,0.05)", "rgba(26,25,24,0.62)"]} style={StyleSheet.absoluteFill} />
+          {p.has_illustration ? <LinearGradient colors={["rgba(247,245,240,0)", colors.surface]} style={StyleSheet.absoluteFill} /> : null}
           <Pressable accessibilityRole="button" accessibilityLabel="Back" style={[styles.back, { top: insets.top + spacing.sm }]} onPress={() => goBack(router)} testID="practice-back-button" hitSlop={10}>
-            <CaretLeft size={22} color={colors.onSurfaceInverse} weight="bold" />
+            <CaretLeft size={22} color={colors.onSurface} weight="bold" />
           </Pressable>
+          {firstMove ? (
+            <View style={[styles.heroFigure, { top: insets.top + spacing.sm }]}>
+              <MoveFigure move={firstMove} playing={focused} size={210} showCue={false} label={`A practitioner showing ${p.title}`} />
+            </View>
+          ) : null}
           <View style={styles.heroContent}>
             {p.learn ? (
               <View style={styles.nameRow}>
                 <View style={{ flex: 1 }}>
                   <Txt style={styles.hanzi} testID="practice-hanzi">{p.learn.hanzi}</Txt>
-                  <Txt variant="caption" color={colors.onSurfaceInverse} style={{ opacity: 0.9 }}>
+                  <Txt variant="caption" color={colors.onSurfaceSecondary}>
                     {p.learn.pinyin.toUpperCase()}
                   </Txt>
                 </View>
-                <Seal text="道家" size={36} />
+                {firstMove ? null : <Seal text="道家" size={36} />}
               </View>
             ) : (
-              <Txt variant="caption" color={colors.onSurfaceInverse} style={{ opacity: 0.85 }}>DAO TRADITION</Txt>
+              <Txt variant="caption" color={colors.onSurfaceSecondary}>DAO TRADITION</Txt>
             )}
-            <Txt variant="display" color={colors.onSurfaceInverse} style={{ fontSize: 30, lineHeight: 34, marginTop: spacing.sm }}>{p.title}</Txt>
+            <Txt variant="display" style={{ fontSize: 30, lineHeight: 34, marginTop: spacing.sm }}>{p.title}</Txt>
             {p.learn ? (
-              <Txt variant="bodySm" color={colors.onSurfaceInverse} style={{ opacity: 0.9, marginTop: 4 }}>
+              <Txt variant="bodySm" color={colors.onSurfaceSecondary} style={{ marginTop: 4 }}>
                 {p.learn.meaning}
               </Txt>
             ) : null}
@@ -231,9 +242,10 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  hero: { height: 360 },
+  hero: { height: 430 },
+  heroFigure: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   nameRow: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md },
-  hanzi: { fontSize: 44, lineHeight: 54, color: colors.onSurfaceInverse, letterSpacing: 4 },
+  hanzi: { fontSize: 44, lineHeight: 54, color: colors.onSurface, letterSpacing: 4 },
   heroContent: { flex: 1, justifyContent: "flex-end", padding: spacing.xl },
   back: {
     position: "absolute",
@@ -241,7 +253,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(26,25,24,0.35)",
+    backgroundColor: "rgba(247,245,240,0.8)",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,

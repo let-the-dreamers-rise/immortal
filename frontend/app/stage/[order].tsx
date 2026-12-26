@@ -2,14 +2,15 @@ import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, CaretRight, Info } from "@/src/components/icons";
 
 import { Badge, Button, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage, mediaUri } from "@/src/api/client";
 import { notify } from "@/src/utils/feedback";
-import { colors, IMAGES, radius, spacing } from "@/src/theme";
+import { Landscape } from "@/src/scenery/Landscape";
+import { PracticeCover } from "@/src/practice/PracticeCover";
+import { colors, radius, spacing } from "@/src/theme";
 import { goBack } from "@/src/utils/navigation";
 
 type Practice = { practice_id: string; title: string; category: string; time_min: number; illustration_url: string; has_illustration: boolean };
@@ -97,15 +98,14 @@ export default function StageDetail() {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxxl }} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
-          <Image source={{ uri: IMAGES.pathHero }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <LinearGradient colors={["rgba(26,25,24,0.35)", "rgba(26,25,24,0.8)"]} style={StyleSheet.absoluteFill} />
+          <Landscape scene="day" veil={0.1} fadeTo={colors.surface} position={{ top: "72%", left: 0 }} />
           <Pressable accessibilityRole="button" accessibilityLabel="Back" style={[styles.back, { top: insets.top + spacing.sm }]} onPress={() => goBack(router)} testID="stage-back-button" hitSlop={10}>
-            <CaretLeft size={22} color={colors.onSurfaceInverse} weight="bold" />
+            <CaretLeft size={22} color={colors.onSurface} weight="bold" />
           </Pressable>
           <View style={styles.heroContent}>
-            <Txt variant="caption" color={colors.onSurfaceInverse} style={{ opacity: 0.85 }}>{stage.months} · {stage.chinese}</Txt>
-            <Txt variant="display" color={colors.onSurfaceInverse} style={{ fontSize: 38, lineHeight: 42, marginTop: 2 }}>{stage.title}</Txt>
-            <Txt variant="subtitle" color={colors.onSurfaceInverse} style={{ opacity: 0.9 }}>{stage.subtitle}</Txt>
+            <Txt variant="caption" color={colors.onSurfaceSecondary}>{stage.months} · {stage.chinese}</Txt>
+            <Txt variant="display" style={{ fontSize: 38, lineHeight: 42, marginTop: 2 }}>{stage.title}</Txt>
+            <Txt variant="subtitle" >{stage.subtitle}</Txt>
           </View>
         </View>
 
@@ -131,8 +131,11 @@ export default function StageDetail() {
             {stage.practices_full.map((p) => (
               <Pressable key={p.practice_id} style={styles.practiceRow} onPress={() => router.push(`/practice/${p.practice_id}`)} testID={`stage-practice-${p.practice_id}`}>
                 <View style={styles.practiceThumb}>
-                  <LinearGradient colors={["#8C9A86", "#5E6C58"]} style={StyleSheet.absoluteFill} />
-                  {p.has_illustration ? <Image source={{ uri: mediaUri(p.illustration_url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} /> : null}
+                  {p.has_illustration ? (
+                    <Image source={{ uri: mediaUri(p.illustration_url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
+                  ) : (
+                    <PracticeCover practiceId={p.practice_id} size={50} style={StyleSheet.absoluteFillObject} />
+                  )}
                 </View>
                 <View style={{ flex: 1, marginLeft: spacing.md }}>
                   <Txt variant="label">{p.title}</Txt>
@@ -219,7 +222,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(26,25,24,0.35)",
+    backgroundColor: "rgba(247,245,240,0.8)",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,

@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X, Check } from "@/src/components/icons";
 
 import { Button, Loading, Txt } from "@/src/components/ui";
 import { useAuth } from "@/src/context/AuthContext";
 import * as purchases from "@/src/billing/purchases";
-import { colors, IMAGES, radius, spacing } from "@/src/theme";
+import { Landscape } from "@/src/scenery/Landscape";
+import { colors, radius, spacing } from "@/src/theme";
 import { goBack } from "@/src/utils/navigation";
 
 const BENEFITS = [
@@ -86,20 +85,19 @@ export default function Paywall() {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} bounces={false}>
         <View style={styles.hero}>
-          <Image source={{ uri: IMAGES.pathHero }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <LinearGradient colors={["rgba(26,25,24,0.35)", "rgba(26,25,24,0.9)"]} style={StyleSheet.absoluteFill} />
+          <Landscape scene="night" veil={0.1} fadeTo={colors.surface} position={{ top: "55%", left: 0 }} />
           <Pressable
             onPress={() => goBack(router)}
             hitSlop={12}
             style={[styles.close, { top: insets.top + spacing.sm }]}
             testID="paywall-close"
           >
-            <X size={24} color={colors.onSurfaceInverse} />
+            <X size={24} color={colors.onSurface} />
           </Pressable>
           <View style={styles.heroText}>
-            <Txt variant="display" color={colors.onSurfaceInverse}>内室</Txt>
-            <Txt variant="title" color={colors.onSurfaceInverse} style={{ marginTop: spacing.xs }}>The Inner Chamber</Txt>
-            <Txt variant="bodySm" color={colors.onSurfaceInverse} style={{ marginTop: spacing.sm, opacity: 0.85 }}>
+            <Txt variant="display">内室</Txt>
+            <Txt variant="title" style={{ marginTop: spacing.xs }}>The Inner Chamber</Txt>
+            <Txt variant="bodySm" style={{ marginTop: spacing.sm }}>
               For those who mean to keep practising for years.
             </Txt>
           </View>
@@ -136,7 +134,7 @@ export default function Paywall() {
               <Txt variant="bodySm">
                 {available
                   ? "Memberships are not available right now. Please try again later."
-                  : "Memberships are available in the Immortal app for Android and iOS."}
+                  : "Membership is not on sale yet. It opens with the Android app."}
               </Txt>
             </View>
           ) : (
