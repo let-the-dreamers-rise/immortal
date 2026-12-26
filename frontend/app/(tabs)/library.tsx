@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Dimensions, FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -9,10 +9,10 @@ import { Clock } from "@/src/components/icons";
 import { Chip, EmptyState, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage, mediaUri } from "@/src/api/client";
 import { colors, radius, spacing } from "@/src/theme";
+import { PracticeCover } from "@/src/practice/PracticeCover";
+import { useColumnWidth } from "@/src/utils/layout";
 
-const { width } = Dimensions.get("window");
 const GAP = spacing.md;
-const CARD_W = (width - spacing.xl * 2 - GAP) / 2;
 
 type Practice = {
   practice_id: string;
@@ -44,11 +44,10 @@ const DIFFICULTIES = [
   { key: "intermediate", label: "Intermediate" },
 ];
 
-const GRAD: [string, string] = ["#8C9A86", "#5E6C58"];
-
 export default function LibraryScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const cardW = (useColumnWidth() - spacing.xl * 2 - GAP) / 2;
   const [length, setLength] = useState("all");
   const [difficulty, setDifficulty] = useState("all");
   const [items, setItems] = useState<Practice[] | null>(null);
@@ -126,7 +125,7 @@ export default function LibraryScreen() {
             <Pressable key={t.teaching_id} style={styles.teachingCard} onPress={() => router.push(`/teaching/${t.teaching_id}`)} testID={`teaching-${t.teaching_id}`}>
               <View style={styles.teachingArt}>
                 <LinearGradient colors={TGRADS[i % 3]} style={StyleSheet.absoluteFill} />
-                <Txt style={{ fontFamily: "CormorantGaramond-Bold", fontSize: 40, color: "rgba(247,245,240,0.9)" }}>{t.chinese}</Txt>
+                <Txt style={{ fontFamily: "CormorantGaramond-Bold", fontSize: t.chinese.length > 1 ? 30 : 40, lineHeight: 44, color: "rgba(247,245,240,0.95)" }} numberOfLines={1}>{t.chinese}</Txt>
               </View>
               <View style={{ flex: 1, marginLeft: spacing.lg }}>
                 <Txt variant="caption" color={colors.brandSecondary}>{t.category.toUpperCase()}</Txt>
@@ -153,11 +152,10 @@ export default function LibraryScreen() {
           renderItem={({ item }) => (
             <Pressable
               testID={`practice-card-${item.practice_id}`}
-              style={styles.card}
+              style={{ width: cardW }}
               onPress={() => router.push(`/practice/${item.practice_id}`)}
             >
-              <View style={styles.thumb}>
-                <LinearGradient colors={GRAD} style={StyleSheet.absoluteFill} />
+              <View style={[styles.thumb, { width: cardW, height: cardW * 0.82 }]}>
                 {item.has_illustration ? (
                   <Image
                     source={{ uri: mediaUri(item.illustration_url) }}
@@ -165,14 +163,9 @@ export default function LibraryScreen() {
                     contentFit="cover"
                     transition={300}
                   />
-                ) : null}
-                {!item.has_illustration ? (
-                  <View style={styles.thumbLabel}>
-                    <Txt variant="title" center color={colors.onSurfaceInverse} numberOfLines={2}>
-                      {item.title.split(" — ")[0]}
-                    </Txt>
-                  </View>
-                ) : null}
+                ) : (
+                  <PracticeCover practiceId={item.practice_id} size={cardW * 0.7} style={StyleSheet.absoluteFillObject} />
+                )}
               </View>
               <Txt variant="label" numberOfLines={2} style={{ marginTop: spacing.sm }}>{item.title}</Txt>
               <View style={styles.metaRow}>
@@ -207,15 +200,11 @@ const styles = StyleSheet.create({
   segBtnActive: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   teachingCard: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
   teachingArt: { width: 76, height: 76, borderRadius: radius.md, overflow: "hidden", alignItems: "center", justifyContent: "center" },
-  card: { width: CARD_W },
   thumb: {
-    width: CARD_W,
-    height: CARD_W * 0.82,
     borderRadius: radius.md,
     overflow: "hidden",
     backgroundColor: colors.surfaceTertiary,
   },
-  thumbLabel: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", padding: spacing.md },
   metaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
   time: { flexDirection: "row", alignItems: "center" },
 });

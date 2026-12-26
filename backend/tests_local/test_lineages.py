@@ -152,3 +152,13 @@ def test_account_deletion_erases_lineage_data(client, user, other):
     assert run(counts()) == (0, 0, 0)
     orphan = client.get(f"/api/lineages/{branch['lineage_id']}", headers=other["headers"]).json()["lineage"]
     assert orphan["parent_id"] is None
+
+
+def test_founding_lineages_start_at_five_minutes(client, user):
+    # The app promises five minutes a day; only the advanced circuit asks for more from day one.
+    items = {l["lineage_id"]: l for l in client.get("/api/lineages", headers=user["headers"]).json()["lineages"]}
+    for lid in ("lin_zhanzhuang100", "lin_baduanjinyear", "lin_liuzijue90", "lin_dantianwinter"):
+        assert items[lid]["start_minutes"] == 5
+        assert "5 minutes" in items[lid]["method"] or "five minutes" in items[lid]["method"]
+        assert client.get(f"/api/lineages/{lid}/preview").json()["lineage"]["start_minutes"] == 5
+    assert items["lin_smallorbit3y"].get("start_minutes") is None

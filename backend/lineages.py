@@ -279,6 +279,7 @@ def build_router(
                 "summary": doc["summary"],
                 "horizon_days": doc["horizon_days"],
                 "daily_minutes": doc["daily_minutes"],
+                "start_minutes": doc.get("start_minutes"),
                 "author_name": (author or {}).get("display_name"),
                 "practitioners": carrying,
                 "carried_recently": recent,

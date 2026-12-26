@@ -1,18 +1,17 @@
 import { useCallback, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { GearSix, ChatCircle, MapPin, CalendarBlank } from "@/src/components/icons";
+import { CaretRight, GearSix, ChatCircle, MapPin, CalendarBlank } from "@/src/components/icons";
 import * as Location from "expo-location";
 
 import { Avatar, Button, EmptyState, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage } from "@/src/api/client";
 import { MoreMenu } from "@/src/safety/MoreMenu";
 import { notify } from "@/src/utils/feedback";
+import { Landscape } from "@/src/scenery/Landscape";
 import { useAuth } from "@/src/context/AuthContext";
-import { colors, fonts, IMAGES, radius, spacing } from "@/src/theme";
+import { colors, fonts, radius, spacing } from "@/src/theme";
 import { LineagesPanel } from "@/src/lineages/LineagesPanel";
 
 type Stats = {
@@ -56,11 +55,13 @@ type Meetup = {
   distance_km: number | null;
 };
 
+type TabKey = "lineages" | "practitioners" | "feed" | "meetups";
+
 export default function CommunityScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const [tab, setTab] = useState<"lineages" | "practitioners" | "feed" | "meetups">("lineages");
+  const [chosen, setTab] = useState<TabKey>("lineages");
   const [reloadKey, setReloadKey] = useState(0);
   const [stats, setStats] = useState<Stats | null>(null);
   const [people, setPeople] = useState<Practitioner[]>([]);
@@ -71,6 +72,15 @@ export default function CommunityScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  const tabs: { key: TabKey; label: string }[] = [
+    { key: "lineages", label: "Lineages" },
+    ...(people.length ? [{ key: "practitioners" as const, label: "People" }] : []),
+    ...(feed.length ? [{ key: "feed" as const, label: "Logs" }] : []),
+    ...(meetups.length ? [{ key: "meetups" as const, label: "Meetups" }] : []),
+  ];
+  // The chosen tab can empty out, for example after blocking its only author.
+  const tab = tabs.some((t) => t.key === chosen) ? chosen : "lineages";
 
   const loadMeetups = useCallback(async (c: { lat: number; lng: number } | null) => {
     const qs = c ? `?lat=${c.lat}&lng=${c.lng}` : "";
@@ -165,38 +175,53 @@ export default function CommunityScreen() {
         >
           {/* Profile banner */}
           <View style={styles.banner}>
-            <Image source={{ uri: IMAGES.profileHero }} style={StyleSheet.absoluteFill} contentFit="cover" />
-            <LinearGradient colors={["rgba(26,25,24,0.25)", "rgba(26,25,24,0.85)"]} style={StyleSheet.absoluteFill} />
+            <Landscape scene="day" veil={0.2} fadeTo={colors.surfaceSecondary} position={{ top: "75%", left: 0 }} />
             <View style={styles.bannerContent}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
                 <Avatar name={user?.display_name} uri={user?.picture} size={56} />
                 <View style={{ flex: 1 }}>
-                  <Txt variant="title" color={colors.onSurfaceInverse} style={{ fontSize: 22 }}>{user?.display_name}</Txt>
+                  <Txt variant="title" style={{ fontSize: 22 }}>{user?.display_name}</Txt>
                   <View style={styles.standingRow}>
-                    <Txt variant="caption" color={colors.onSurfaceInverse} style={{ opacity: 0.9 }}>
+                    <Txt variant="caption" color={colors.onSurfaceSecondary}>
                       {stats?.growth?.glyph} {stats?.growth?.label?.toUpperCase()}
                     </Txt>
                   </View>
                 </View>
               </View>
               <View style={styles.statRow}>
-                <Stat value={stats?.growth?.days ?? 0} label="Days of practice" inverse />
-                <Stat value={stats?.total_logs ?? 0} label="Reflections" inverse />
-                <Stat value={`${stats?.stages_completed ?? 0}/${stats?.stages_total ?? 4}`} label="Stages" inverse />
+                <Stat value={stats?.growth?.days ?? 0} label="Days of practice" />
+                <Stat value={stats?.total_logs ?? 0} label="Reflections" />
+                <Stat value={`${stats?.stages_completed ?? 0}/${stats?.stages_total ?? 4}`} label="Stages" />
               </View>
             </View>
           </View>
 
-          {/* Tabs */}
-          <View style={styles.segment}>
-            <SegBtn label="Lineages" active={tab === "lineages"} onPress={() => setTab("lineages")} testID="community-tab-lineages" />
-            <SegBtn label="People" active={tab === "practitioners"} onPress={() => setTab("practitioners")} testID="community-tab-practitioners" />
-            <SegBtn label="Logs" active={tab === "feed"} onPress={() => setTab("feed")} testID="community-tab-feed" />
-            <SegBtn label="Meetups" active={tab === "meetups"} onPress={() => setTab("meetups")} testID="community-tab-meetups" />
-          </View>
+          {/* A tab appears once there is something in it. Three empty rooms
+              made a new community look abandoned; the ways to begin one are
+              offered under the lineages instead. */}
+          {tabs.length > 1 ? (
+            <View style={styles.segment}>
+              {tabs.map((t) => (
+                <SegBtn key={t.key} label={t.label} active={tab === t.key} onPress={() => setTab(t.key)} testID={`community-tab-${t.key}`} />
+              ))}
+            </View>
+          ) : null}
 
           {tab === "lineages" ? (
-            <LineagesPanel reloadKey={reloadKey} />
+            <>
+              <LineagesPanel reloadKey={reloadKey} />
+              {feed.length === 0 || meetups.length === 0 ? (
+                <View style={styles.begin} testID="community-begin">
+                  <Txt variant="caption" color={colors.brandSecondary}>OR BEGIN SOMETHING</Txt>
+                  {feed.length === 0 ? (
+                    <BeginRow title="Share a reflection" body="Write one in your journal and make it public. Others can reply." onPress={() => router.push("/log/new")} testID="begin-reflection" />
+                  ) : null}
+                  {meetups.length === 0 ? (
+                    <BeginRow title="Host a practice circle" body="Pick a park and an hour, and practise with whoever comes." onPress={() => router.push("/meetup/new")} testID="begin-circle" />
+                  ) : null}
+                </View>
+              ) : null}
+            </>
           ) : tab === "practitioners" ? (
             people.length === 0 ? (
               <EmptyStateBlock title="No fellow travelers yet" body="As others join and begin their path, you'll find them here." />
@@ -324,11 +349,11 @@ function formatMeetupDate(iso: string) {
     " · " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 }
 
-function Stat({ value, label, inverse }: { value: number | string; label: string; inverse?: boolean }) {
+function Stat({ value, label }: { value: number | string; label: string }) {
   return (
     <View style={{ alignItems: "flex-start" }}>
-      <Txt style={{ fontFamily: fonts.displayBold, fontSize: 26, color: inverse ? colors.onSurfaceInverse : colors.onSurface }}>{value}</Txt>
-      <Txt variant="caption" color={inverse ? colors.onSurfaceInverse : colors.muted} style={{ opacity: inverse ? 0.8 : 1 }}>{label.toUpperCase()}</Txt>
+      <Txt style={{ fontFamily: fonts.displayBold, fontSize: 26, lineHeight: 32, color: colors.onSurface }}>{value}</Txt>
+      <Txt variant="caption" color={colors.onSurfaceSecondary}>{label.toUpperCase()}</Txt>
     </View>
   );
 }
@@ -337,6 +362,18 @@ function SegBtn({ label, active, onPress, testID }: { label: string; active: boo
   return (
     <Pressable testID={testID} onPress={onPress} style={[styles.segBtn, active && styles.segBtnActive]}>
       <Txt variant="label" color={active ? colors.onSurface : colors.muted}>{label}</Txt>
+    </Pressable>
+  );
+}
+
+function BeginRow({ title, body, onPress, testID }: { title: string; body: string; onPress: () => void; testID: string }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.beginRow} testID={testID}>
+      <View style={{ flex: 1 }}>
+        <Txt variant="label">{title}</Txt>
+        <Txt variant="bodySm" color={colors.muted} style={{ marginTop: 2 }}>{body}</Txt>
+      </View>
+      <CaretRight size={16} color={colors.brandSecondary} />
     </Pressable>
   );
 }
@@ -363,6 +400,15 @@ const styles = StyleSheet.create({
   },
   banner: { margin: spacing.xl, borderRadius: radius.lg, overflow: "hidden", minHeight: 180 },
   bannerContent: { padding: spacing.lg, justifyContent: "flex-end", flex: 1 },
+  begin: { marginHorizontal: spacing.xl, marginTop: spacing.lg },
+  beginRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    paddingVertical: spacing.lg,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
+  },
   standingRow: { flexDirection: "row", alignItems: "center", marginTop: 2 },
   statRow: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.lg },
   milestones: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: spacing.xl, gap: spacing.sm },

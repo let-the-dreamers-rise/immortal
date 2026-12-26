@@ -181,6 +181,47 @@ export const PRACTICE_MOVES: Record<string, readonly MoveId[]> = {
   "otg-wang-yuan": ["walkEyes", "walkEyes", "walkEyes", "walkEyes", "walk"],
 };
 
+// The pose that stands for a practice in lists: a movement and which of its keys.
+const COVERS: Record<string, readonly [MoveId, number]> = {
+  daoyin: ["stretchFlow", 3],
+  "ba-duan-jin": ["holdHeavens", 4],
+  "wu-qin-xi": ["crane", 1],
+  "shun-hu-xi": ["seatedBreath", 0],
+  "abdominal-breathing": ["seatedHandBelly", 0],
+  "long-breath": ["longBreath", 0],
+  "zhan-zhuang": ["holdBall", 1],
+  jinggong: ["seatedStill", 0],
+  "meridian-qigong": ["armTrace", 1],
+  "deep-body-awareness": ["bodyScan", 1],
+  "dantian-breathing": ["seatedBreath", 0],
+  "microcosmic-orbit": ["orbitFull", 1],
+  "three-treasures": ["crown", 0],
+  "extended-sitting": ["seatedStill", 0],
+  "micro-kou-chi": ["teethTap", 0],
+  "micro-yan-jin": ["swallow", 0],
+  "micro-laogong": ["palmsApart", 0],
+  "micro-eye-rest": ["eyesCover", 0],
+  "micro-wise-owl": ["owl", 0],
+  "micro-dantian-breaths": ["threeBreaths", 0],
+  "otg-xing-gong": ["walk", 0],
+  "otg-breath-and-step": ["walkBreath44", 2],
+  "otg-standing-in-transit": ["transitKnees", 0],
+  "otg-wang-yuan": ["walkEyes", 0],
+};
+
+export function coverPose(practiceId: string): Pose | null {
+  const cover = COVERS[practiceId];
+  if (!cover) return null;
+  const move: Move = MOVES[cover[0]];
+  return move[Math.min(cover[1], move.length - 1)].pose;
+}
+
+/** The same movement, playing. */
+export function coverMove(practiceId: string): Move | null {
+  const cover = COVERS[practiceId];
+  return cover ? MOVES[cover[0]] : null;
+}
+
 export type Still = { pose: Pose; label: string };
 
 /** The poses worth studying before trying a movement, in order. */

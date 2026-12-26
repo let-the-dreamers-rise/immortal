@@ -309,7 +309,7 @@ export default function Session() {
     return (
       <View style={styles.container}>
         {top}
-        {loadErr ? <ErrorState message={loadErr} onRetry={load} /> : <Loading />}
+        {loadErr ? <ErrorState message={loadErr} onRetry={load} /> : <Loading slowLabel="Opening the practice. The first one can take a few seconds." />}
       </View>
     );
   }
