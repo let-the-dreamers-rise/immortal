@@ -42,7 +42,7 @@ PRACTICES = [
         "category": "Qi Gong",
         "difficulty": "beginner",
         "time_min": 20,
-        "origin_text": "Attributed to General Yue Fei (Song Dynasty, ~1150 CE)",
+        "origin_text": "First recorded in the 12th century (Song Dynasty); legend credits General Yue Fei",
         "historical_context": "The 'Eight Pieces of Brocade' is one of the most widely practised qigong sets in China, traditionally used to keep soldiers and scholars healthy through eight flowing movements.",
         "modern_understanding": "A low-impact routine linking breath to movement, supporting posture, balance and circulation.",
         "instructions": [
