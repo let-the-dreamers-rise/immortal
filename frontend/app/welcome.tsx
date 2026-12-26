@@ -182,7 +182,7 @@ export default function Welcome() {
           </View>
           {/* A hanging scroll, with the practice moving on it. */}
           <View style={styles.scroll}>
-            <Landscape scene={scene === "night" ? "dusk" : scene} veil={0.25} />
+            <Landscape scene={scene === "night" ? "dusk" : scene} veil={0.25} fadeTo={colors.surface} fadeFrom={0.25} />
             <MovingBrocades size={340} />
           </View>
         </View>
@@ -204,7 +204,7 @@ export default function Welcome() {
 
   return (
     <View style={styles.container}>
-      <Landscape scene={scene} veil={0.1} fadeTo={colors.surface} position="bottom" style={{ bottom: undefined, height: 620 + insets.top }} />
+      <Landscape scene={scene} veil={0.3} fadeTo={colors.surface} fadeFrom={0.25} position="bottom" style={{ bottom: undefined, height: 620 + insets.top }} />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xxl }]}
