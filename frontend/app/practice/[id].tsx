@@ -65,12 +65,25 @@ export default function PracticeDetail() {
   useEffect(load, [id]);
 
   if (!p) {
+    // The figure is drawn in the app, so it can be moving before the server answers.
+    const waitingMove = coverMove(id);
     return (
       <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back" style={{ padding: spacing.lg }} onPress={() => goBack(router)} hitSlop={10}>
           <CaretLeft size={22} color={colors.onSurface} weight="bold" />
         </Pressable>
-        {error ? <ErrorState message={error} onRetry={load} /> : <Loading />}
+        {error ? (
+          <ErrorState message={error} onRetry={load} />
+        ) : (
+          <>
+            {waitingMove ? (
+              <View style={{ alignItems: "center" }}>
+                <MoveFigure move={waitingMove} playing={focused} size={210} showCue={false} label="A practitioner moving while the page opens" />
+              </View>
+            ) : null}
+            <Loading slowLabel="Opening the practice. The first one can take a few seconds." />
+          </>
+        )}
       </View>
     );
   }

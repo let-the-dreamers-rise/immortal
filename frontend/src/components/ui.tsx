@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -226,11 +226,21 @@ export function Avatar({
 // ---------------------------------------------------------------------------
 // State views
 // ---------------------------------------------------------------------------
-export function Loading({ label }: { label?: string }) {
+const SLOW_MS = 1200;
+
+/** `slowLabel` appears only once the wait is long enough to wonder about. */
+export function Loading({ label, slowLabel }: { label?: string; slowLabel?: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!slowLabel) return;
+    const id = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(id);
+  }, [slowLabel]);
+  const text = slow && slowLabel ? slowLabel : label;
   return (
-    <View style={styles.center}>
+    <View style={styles.center} accessibilityLiveRegion="polite">
       <ActivityIndicator color={colors.brandPrimary} />
-      {label ? <Txt variant="bodySm" style={{ marginTop: spacing.md }}>{label}</Txt> : null}
+      {text ? <Txt variant="bodySm" center style={{ marginTop: spacing.md, maxWidth: 300 }}>{text}</Txt> : null}
     </View>
   );
 }
