@@ -24,14 +24,14 @@ def attempt(render, address, forwarded="203.0.113.9, 10.0.0.1"):
 
 
 def test_one_member_hitting_the_limit_does_not_lock_out_another(render):
-    codes = [attempt(render, "198.51.100.1") for _ in range(server.AUTH_MAX_ATTEMPTS + 1)]
+    codes = [attempt(render, "198.51.100.1") for _ in range(server.AUTH_MAX_PER_ADDRESS + 1)]
     assert codes[-1] == 429
     assert attempt(render, "198.51.100.2") == 401
 
 
 def test_changing_forwarded_for_does_not_dodge_the_limit(render):
     codes = [
-        attempt(render, "198.51.100.3", forwarded=f"192.0.2.{i}") for i in range(server.AUTH_MAX_ATTEMPTS + 1)
+        attempt(render, "198.51.100.3", forwarded=f"192.0.2.{i}") for i in range(server.AUTH_MAX_PER_ADDRESS + 1)
     ]
     assert codes[-1] == 429
 

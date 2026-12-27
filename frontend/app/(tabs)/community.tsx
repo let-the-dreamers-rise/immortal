@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretRight, GearSix, ChatCircle, MapPin, CalendarBlank } from "@/src/components/icons";
 import * as Location from "expo-location";
@@ -9,6 +9,8 @@ import { Avatar, Button, EmptyState, ErrorState, Loading, Txt } from "@/src/comp
 import { apiFetch, errorMessage } from "@/src/api/client";
 import { MoreMenu } from "@/src/safety/MoreMenu";
 import { notify } from "@/src/utils/feedback";
+import { shortDate } from "@/src/utils/format";
+import { useLoadOnView } from "@/src/utils/layout";
 import { Landscape } from "@/src/scenery/Landscape";
 import { useAuth } from "@/src/context/AuthContext";
 import { colors, fonts, radius, spacing } from "@/src/theme";
@@ -117,7 +119,9 @@ export default function CommunityScreen() {
         granted = req.status === "granted";
       }
       if (!granted) {
-        notify("Location is off", "Allow location for Immortal in your phone's settings to sort circles by distance.");
+        notify("Location is off", Platform.OS === "web"
+          ? "Allow location for this site in your browser to sort circles by distance."
+          : "Allow location for Immortal in your phone's settings to sort circles by distance.");
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
@@ -132,7 +136,7 @@ export default function CommunityScreen() {
 
   // Wait for the session token to be restored before fetching: gated requests
   // sent during bootstrap 401 and would pin empty practitioner/feed lists.
-  useFocusEffect(useCallback(() => { if (!authLoading) load(); }, [authLoading, load]));
+  useLoadOnView(useCallback(() => { if (!authLoading) load(); }, [authLoading, load]));
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -242,7 +246,7 @@ export default function CommunityScreen() {
                       <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
                         <Txt variant="caption" color={colors.muted}>
                           {p.growth?.glyph} {p.growth?.label}
-                          {p.last_practised ? ` · last practised ${p.last_practised}` : ""}
+                          {p.last_practised ? ` · last practised ${shortDate(`${p.last_practised}T12:00:00`)}` : ""}
                         </Txt>
                       </View>
                     </View>

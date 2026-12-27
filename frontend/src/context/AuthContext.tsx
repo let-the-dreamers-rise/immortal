@@ -1,10 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-import { apiFetch, setAuthReady, setAuthToken } from "@/src/api/client";
+import { apiFetch, setAuthReady, setAuthToken, setOnSessionEnded } from "@/src/api/client";
 import { getGoogleIdToken, googleSignOut, nativeGoogleAvailable } from "@/src/auth/google";
 import * as purchases from "@/src/billing/purchases";
 import { storage } from "@/src/utils/storage";
-import { restoreReminder } from "@/src/utils/reminders";
+import { cancelDailyReminder, restoreReminder, setLineageNudges } from "@/src/utils/reminders";
+import { claimGuestPractice } from "@/src/utils/guestPractice";
 import { track } from "@/src/analytics/track";
 
 const TOKEN_KEY = "immortality_session_token";
@@ -69,6 +70,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await storage.removeItem(USER_CACHE_KEY);
     setUserState(null);
     setDeviceEntitled(false);
+    // The phone kept reminding someone who had signed out, by the names of
+    // their lineages. Signing in again puts the saved reminder back.
+    setLineageNudges([]);
+    await cancelDailyReminder();
     await purchases.forget();
     await googleSignOut();
   }, []);
@@ -100,6 +105,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
+  }, [clearLocal]);
+
+  // A session ended from another device used to leave every screen saying
+  // "Invalid session" with a Try again button that could never work.
+  useEffect(() => {
+    setOnSessionEnded(() => {
+      clearLocal();
+    });
+    return () => setOnSessionEnded(() => {});
   }, [clearLocal]);
 
   // Bootstrap: restore the saved session.
@@ -159,7 +173,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      await startSession(await apiFetch<SessionResponse>("/auth/login", { method: "POST", body: { email, password } }));
+      const res = await apiFetch<SessionResponse>("/auth/login", { method: "POST", body: { email, password } });
+      // Breaths taken on the welcome page before signing in count as today.
+      if (res.user.onboarded) {
+        setAuthToken(res.session_token);
+        await claimGuestPractice();
+      }
+      await startSession(res);
     },
     [startSession]
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { X } from "@/src/components/icons";
 
 import { Button, Chip, Txt } from "@/src/components/ui";
-import { apiFetch, errorMessage } from "@/src/api/client";
+import { apiFetch, errorMessage, newRequestId } from "@/src/api/client";
 import { goBack } from "@/src/utils/navigation";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 
@@ -37,6 +37,8 @@ export default function NewLog() {
     }
   }, [practice]);
 
+  // Trying the same text again after a lost answer is one entry; changed text is new.
+  const sent = useRef({ text: "", id: "" });
   const save = async () => {
     if (busy) return;
     if (visibility === "public" && !body.trim()) {
@@ -45,18 +47,18 @@ export default function NewLog() {
     }
     setError(null);
     setBusy(true);
+    const entry = {
+      body,
+      mood,
+      nothing_happened: !body.trim(),
+      visibility,
+      practice_ids: practice ? [practice] : [],
+      stage_order: stage ? Number(stage) : null,
+    };
+    const text = JSON.stringify(entry);
+    if (sent.current.text !== text) sent.current = { text, id: newRequestId() };
     try {
-      await apiFetch("/logs", {
-        method: "POST",
-        body: {
-          body,
-          mood,
-          nothing_happened: !body.trim(),
-          visibility,
-          practice_ids: practice ? [practice] : [],
-          stage_order: stage ? Number(stage) : null,
-        },
-      });
+      await apiFetch("/logs", { method: "POST", body: { ...entry, request_id: sent.current.id } });
       goBack(router);
     } catch (e) {
       setError(errorMessage(e));

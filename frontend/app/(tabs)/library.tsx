@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
@@ -55,16 +55,22 @@ export default function LibraryScreen() {
   const [teachings, setTeachings] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
 
+  const [teachingsError, setTeachingsError] = useState<string | null>(null);
+  // Only the newest filter's answer may fill the list: on a slow connection
+  // an older one can arrive last.
+  const latest = useRef(0);
+
   const load = useCallback(async () => {
+    const mine = ++latest.current;
     setItems(null);
     setError(null);
     try {
       const res = await apiFetch<{ practices: Practice[] }>(
         `/practices?tradition=dao&difficulty=${difficulty}`
       );
-      setItems(res.practices);
+      if (mine === latest.current) setItems(res.practices);
     } catch (e) {
-      setError(errorMessage(e));
+      if (mine === latest.current) setError(errorMessage(e));
     }
   }, [difficulty]);
 
@@ -74,9 +80,18 @@ export default function LibraryScreen() {
 
   const shown = items && (length === "all" ? items : items.filter((p) => lengthOf(p) === length));
 
-  useEffect(() => {
-    apiFetch<{ teachings: any[] }>("/teachings").then((r) => setTeachings(r.teachings)).catch(() => setTeachings([]));
+  const loadTeachings = useCallback(async () => {
+    setTeachingsError(null);
+    try {
+      setTeachings((await apiFetch<{ teachings: any[] }>("/teachings")).teachings);
+    } catch (e) {
+      setTeachingsError(errorMessage(e));
+    }
   }, []);
+
+  useEffect(() => {
+    loadTeachings();
+  }, [loadTeachings]);
 
   const TGRADS: [string, string][] = [
     ["#8C9A86", "#5E6C58"],
@@ -121,6 +136,7 @@ export default function LibraryScreen() {
           <Txt variant="bodySm" style={{ marginBottom: spacing.lg }}>
             Historical Daoist ideas behind the path — explored as philosophy and personal reflection, never medical advice.
           </Txt>
+          {teachingsError ? <ErrorState message={teachingsError} onRetry={loadTeachings} /> : null}
           {teachings.map((t, i) => (
             <Pressable key={t.teaching_id} style={styles.teachingCard} onPress={() => router.push(`/teaching/${t.teaching_id}`)} testID={`teaching-${t.teaching_id}`}>
               <View style={styles.teachingArt}>

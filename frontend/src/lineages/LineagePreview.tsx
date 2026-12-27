@@ -32,13 +32,18 @@ export function LineagePreview({ id }: { id: string }) {
 
   const go = async (mode: "register" | "login") => {
     await rememberPath(`/lineage/${id}`);
-    router.push(mode === "register" ? "/auth?mode=register" : "/auth");
+    router.push(mode === "register" ? "/auth?mode=register" : "/auth?mode=login");
   };
 
   if (!data) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         {error ? <ErrorState message={error} onRetry={load} /> : <Loading />}
+        {error ? (
+          <Pressable onPress={() => router.replace("/welcome")} style={{ alignItems: "center", padding: spacing.xl }} testID="lineage-preview-home">
+            <Txt variant="bodySm" color={colors.brandPrimary}>What is Immortal?</Txt>
+          </Pressable>
+        ) : null}
       </View>
     );
   }

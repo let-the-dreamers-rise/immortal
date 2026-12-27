@@ -1,13 +1,13 @@
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretRight, Check, Lock, GearSix } from "@/src/components/icons";
 
-import { Badge, Loading, Txt } from "@/src/components/ui";
-import { apiFetch } from "@/src/api/client";
+import { Badge, ErrorState, Loading, Txt } from "@/src/components/ui";
+import { apiFetch, errorMessage } from "@/src/api/client";
 import { Landscape } from "@/src/scenery/Landscape";
-import { useColumnWidth } from "@/src/utils/layout";
+import { useColumnWidth, useLoadOnView } from "@/src/utils/layout";
 import { useAuth } from "@/src/context/AuthContext";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 
@@ -31,23 +31,25 @@ export default function PathScreen() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [stages, setStages] = useState<Stage[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const res = await apiFetch<{ stages: Stage[] }>("/path/stages");
       setStages(res.stages);
-    } catch {
-      setStages([]);
+      setError(null);
+    } catch (e) {
+      // Without this a lost connection showed a path with no stages on it.
+      setError(errorMessage(e));
     }
   }, []);
 
   // Wait for the session token to be restored before fetching: a gated request
-  // sent during bootstrap 401s, and the catch below would pin an empty path.
-  useFocusEffect(
+  // sent during bootstrap 401s.
+  useLoadOnView(
     useCallback(() => {
-      if (authLoading) return;
-      load();
+      if (!authLoading) load();
     }, [authLoading, load])
   );
 
@@ -67,7 +69,7 @@ export default function PathScreen() {
       </View>
 
       {!stages ? (
-        <Loading />
+        error ? <ErrorState message={error} onRetry={() => { setError(null); load(); }} /> : <Loading />
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: spacing.xxxl }}
