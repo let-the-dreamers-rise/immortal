@@ -115,12 +115,14 @@ export default function UserProfile() {
           <St value={profile.followers} label="Followers" />
         </View>
 
-        <Button
-          label={profile.is_following ? "Following" : "Follow"}
-          variant={profile.is_following ? "secondary" : "primary"}
-          onPress={toggle}
-          testID="user-follow-button"
-        />
+        {profile.user_id !== user?.user_id ? (
+          <Button
+            label={profile.is_following ? "Following" : "Follow"}
+            variant={profile.is_following ? "secondary" : "primary"}
+            onPress={toggle}
+            testID="user-follow-button"
+          />
+        ) : null}
 
         <Txt variant="caption" color={colors.brandPrimary} style={{ marginTop: spacing.xxl, marginBottom: spacing.md }}>
           SHARED REFLECTIONS

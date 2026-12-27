@@ -11,6 +11,8 @@ import { StatusBar } from "expo-status-bar";
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { AuthProvider, useAuth } from "@/src/context/AuthContext";
 import { colors, fontMap } from "@/src/theme";
+import { Landscape } from "@/src/scenery/Landscape";
+import { useIsWide, WEB_COLUMN } from "@/src/utils/layout";
 import { takePath } from "@/src/utils/pendingPath";
 import { startTracking } from "@/src/analytics/track";
 
@@ -19,6 +21,29 @@ LogBox.ignoreAllLogs(true);
 // Keep the native splash visible from cold start until icon fonts register.
 // Prewarms @expo/vector-icons fonts on Android Expo Go (see original template note).
 SplashScreen.preventAutoHideAsync();
+
+// On a laptop the web app was stretched edge to edge, with 1,200-pixel-wide
+// inputs. It is a phone app, so on the web it sits in a phone-width column with
+// the landscape on either side. The welcome page has its own full-width layout.
+function Frame({ children }: { children: React.ReactNode }) {
+  const wide = useIsWide();
+  const full = (useSegments() as string[])[0] === "welcome";
+  if (Platform.OS !== "web") return <View style={{ flex: 1 }}>{children}</View>;
+  const column = wide && !full;
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surfaceSecondary, alignItems: "center" }}>
+      {column ? <Landscape scene="day" veil={0.35} veilColor={colors.surfaceSecondary} position="bottom" /> : null}
+      <View
+        style={[
+          { flex: 1, width: "100%", maxWidth: full ? undefined : WEB_COLUMN, backgroundColor: colors.surface },
+          column && { boxShadow: "0 0 40px rgba(26,25,24,0.10)" },
+        ]}
+      >
+        {children}
+      </View>
+    </View>
+  );
+}
 
 function RootNavigator() {
   const { user, loading } = useAuth();
@@ -100,15 +125,10 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <KeyboardProvider>
             <AuthProvider>
-              {/* On a laptop the web app was stretched edge to edge, with
-                  1,200-pixel-wide inputs. It is a phone app, so on the web it
-                  sits in a phone-width column. */}
-              <View style={Platform.OS === "web" ? { flex: 1, backgroundColor: colors.surfaceSecondary, alignItems: "center" } : { flex: 1 }}>
-                <View style={{ flex: 1, width: "100%", maxWidth: Platform.OS === "web" ? 560 : undefined, backgroundColor: colors.surface }}>
-                  <StatusBar style="dark" />
-                  <RootNavigator />
-                </View>
-              </View>
+              <Frame>
+                <StatusBar style="dark" />
+                <RootNavigator />
+              </Frame>
             </AuthProvider>
         </KeyboardProvider>
       </SafeAreaProvider>

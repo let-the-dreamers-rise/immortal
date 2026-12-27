@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CircleIcon as Circle, Trash, Globe, Lock } from "@/src/components/icons";
 import * as Haptics from "expo-haptics";
@@ -8,6 +8,7 @@ import * as Haptics from "expo-haptics";
 import { Button, EmptyState, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage } from "@/src/api/client";
 import { notify } from "@/src/utils/feedback";
+import { useLoadOnView } from "@/src/utils/layout";
 import { useAuth } from "@/src/context/AuthContext";
 import { colors, radius, spacing } from "@/src/theme";
 
@@ -54,7 +55,7 @@ export default function JournalScreen() {
 
   // Wait for the session token to be restored before fetching: a gated request
   // sent during bootstrap 401s, and the catch above would pin an empty timeline.
-  useFocusEffect(useCallback(() => { if (!authLoading) load(); }, [authLoading, load]));
+  useLoadOnView(useCallback(() => { if (!authLoading) load(); }, [authLoading, load]));
 
   const onRefresh = async () => {
     setRefreshing(true);

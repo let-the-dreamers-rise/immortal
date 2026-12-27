@@ -7,7 +7,7 @@
 // Here the phone holds the steps and the time, the screen stays awake, and
 // the day is counted with or without a word written.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AppState, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { AppState, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
@@ -17,7 +17,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { CaretLeft, Pause, Play, SkipForward } from "@/src/components/icons";
 
 import { Button, Chip, ErrorState, Loading, Txt } from "@/src/components/ui";
-import { apiFetch, errorMessage } from "@/src/api/client";
+import { apiFetch, errorMessage, newRequestId } from "@/src/api/client";
 import { goBack } from "@/src/utils/navigation";
 import { ReminderOffer } from "@/src/components/ReminderOffer";
 import { useAuth } from "@/src/context/AuthContext";
@@ -73,9 +73,13 @@ function clock(sec: number) {
 
 const SHORT_SECONDS = 5 * 60;
 
+// The steps are in English. Without this a phone set to another language read
+// them with that language's voice. Android takes only the bare language code.
+const STEP_LANGUAGE = Platform.OS === "ios" ? "en-US" : "en";
+
 function say(text: string) {
   Speech.stop();
-  Speech.speak(text, { rate: 0.9, pitch: 1.0 });
+  Speech.speak(text, { language: STEP_LANGUAGE, rate: 0.9, pitch: 1.0 });
 }
 
 function tap() {
@@ -205,7 +209,9 @@ export default function Session() {
     // lost every day where someone simply closed the app on this screen.
     if (phase === "finish" && user) save();
     if (phase === "finish" && !user) rememberGuestPractice(String(id), banked.current || elapsed);
-    if (phase === "paused" || phase === "saved") Speech.stop();
+    // Not on "saved": the day is counted at once, which cut the spoken close
+    // off after a word or two.
+    if (phase === "paused") Speech.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
   useEffect(() => () => void Speech.stop(), []);
@@ -244,6 +250,7 @@ export default function Session() {
     setPhase("finish");
   };
 
+  const requestId = useRef(newRequestId());
   const save = async () => {
     if (saving) return;
     setSaving(true);
@@ -256,6 +263,7 @@ export default function Session() {
           mood: null,
           nothing_happened: true,
           visibility: "private",
+          request_id: requestId.current,
           ...(courseDay ? { course_day: courseDay } : { practice_ids: [id] }),
           stage_order: stage ? Number(stage) : null,
           duration_seconds: Math.round(banked.current || elapsed),
@@ -309,7 +317,7 @@ export default function Session() {
     return (
       <View style={styles.container}>
         {top}
-        {loadErr ? <ErrorState message={loadErr} onRetry={load} /> : <Loading />}
+        {loadErr ? <ErrorState message={loadErr} onRetry={load} /> : <Loading slowLabel="Opening the practice. The first one can take a few seconds." />}
       </View>
     );
   }

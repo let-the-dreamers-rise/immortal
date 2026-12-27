@@ -13,6 +13,7 @@ returned on a later day.
 
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -62,7 +63,8 @@ def clean_props(props: Dict[str, Value]) -> dict:
             if abs(v) <= 2**53:
                 out[key] = v
         elif isinstance(v, float):
-            out[key] = v
+            if math.isfinite(v):
+                out[key] = v
         else:
             out[key] = str(v)[:MAX_VALUE]
     return out

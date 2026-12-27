@@ -24,8 +24,11 @@ import requests
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, EmailStr, Field, field_validator
+from pymongo.errors import DuplicateKeyError
 from starlette.middleware.cors import CORSMiddleware
 
 import analytics
@@ -68,6 +71,10 @@ SESSION_TTL_DAYS = 30
 # defeated by spreading attempts, which is exactly what credential stuffing does.
 AUTH_MAX_ATTEMPTS = 8
 AUTH_WINDOW_SECONDS = 300
+# One address is often many people: a family's Wi-Fi, a class, a whole mobile
+# network. Eight sign-ups per address locked out the ninth tester in a room.
+# Guessing one account's password still stops at AUTH_MAX_ATTEMPTS failures.
+AUTH_MAX_PER_ADDRESS = 60
 
 # ---------------------------------------------------------------------------
 # Object storage
@@ -181,7 +188,17 @@ def community_user(u: dict) -> dict:
 # ---------------------------------------------------------------------------
 # Auth models
 # ---------------------------------------------------------------------------
-class RegisterIn(BaseModel):
+class Trimmed(BaseModel):
+    """Text fields lose surrounding spaces before their length is checked, so
+    a name or title made of spaces is refused instead of saved blank."""
+
+    @field_validator("display_name", "title", "location_name", "city", mode="before", check_fields=False)
+    @classmethod
+    def _trim(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+
+class RegisterIn(Trimmed):
     email: EmailStr
     # bcrypt reads only the first 72 bytes, and newer releases reject longer
     # input outright, so the cap keeps a long passphrase from becoming a 500.
@@ -228,7 +245,7 @@ async def auth_attempts_recent(key: str) -> int:
     return await db.auth_attempts.count_documents({"key": key, "at": {"$gte": cutoff}})
 
 
-async def enforce_auth_rate_limit(key: str) -> None:
+async def enforce_auth_rate_limit(key: str, limit: int = AUTH_MAX_ATTEMPTS) -> None:
     """Throttle repeated auth attempts against the same key.
 
     Records every attempt, so a caller that is already over the limit stays
@@ -237,7 +254,7 @@ async def enforce_auth_rate_limit(key: str) -> None:
     cutoff = now_utc() - timedelta(seconds=AUTH_WINDOW_SECONDS)
     recent = await db.auth_attempts.count_documents({"key": key, "at": {"$gte": cutoff}})
     await db.auth_attempts.insert_one({"key": key, "at": now_utc()})
-    if recent >= AUTH_MAX_ATTEMPTS:
+    if recent >= limit:
         raise HTTPException(
             status_code=429,
             detail="Too many attempts. Please wait a few minutes and try again.",
@@ -294,7 +311,7 @@ async def get_current_user(authorization: Optional[str] = Header(default=None)) 
 # ---------------------------------------------------------------------------
 @api.post("/auth/register")
 async def register(body: RegisterIn, request: Request):
-    await enforce_auth_rate_limit(f"register:{client_ip(request)}")
+    await enforce_auth_rate_limit(f"register:{client_ip(request)}", AUTH_MAX_PER_ADDRESS)
     email = body.email.lower()
     if await db.users.find_one({"email": email}):
         raise HTTPException(status_code=409, detail="An account with this email already exists")
@@ -311,7 +328,11 @@ async def register(body: RegisterIn, request: Request):
         "onboarded": False,
         "created_at": now_utc(),
     }
-    await db.users.insert_one(user)
+    try:
+        await db.users.insert_one(user)
+    except DuplicateKeyError:
+        # A double tap, or two devices at once: the other request won.
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
     token = await create_session(user["user_id"])
     return {"session_token": token, "user": public_user(user)}
 
@@ -322,7 +343,7 @@ async def login(body: LoginIn, request: Request):
     # email, so a member who signs in on three devices is never locked out,
     # while guessing one account's password still stops after a few tries.
     email_key = f"login:{body.email.lower()}"
-    await enforce_auth_rate_limit(f"login-ip:{client_ip(request)}")
+    await enforce_auth_rate_limit(f"login-ip:{client_ip(request)}", AUTH_MAX_PER_ADDRESS)
     if await auth_attempts_recent(email_key) >= AUTH_MAX_ATTEMPTS:
         raise HTTPException(status_code=429, detail="Too many attempts. Please wait a few minutes and try again.")
     user = await db.users.find_one({"email": body.email.lower()})
@@ -451,6 +472,8 @@ async def onboarding(body: OnboardingIn, user: dict = Depends(get_current_user))
 async def update_profile(body: ProfileIn, user: dict = Depends(get_current_user)):
     updates = {}
     if body.display_name is not None and body.display_name.strip():
+        if len(body.display_name.strip()) < 2:
+            raise HTTPException(status_code=400, detail="Your name needs at least 2 letters.")
         updates["display_name"] = body.display_name.strip()[:40]
     if body.bio is not None:
         updates["bio"] = body.bio.strip()[:280]
@@ -787,6 +810,9 @@ class LogIn(BaseModel):
     duration_seconds: Optional[int] = Field(default=None, ge=0, le=6 * 3600)
     # Which day of the twelve-week course this was, if it was one.
     course_day: Optional[int] = Field(default=None, ge=1, le=course.TOTAL_DAYS)
+    # The app's own name for this save. On a weak signal the answer can get
+    # lost after the day was counted; trying again must not add a second entry.
+    request_id: Optional[str] = Field(default=None, max_length=64)
 
 
 async def practice_dates(user_id: str) -> set:
@@ -867,7 +893,16 @@ async def create_log(body: LogIn, user: dict = Depends(get_current_user), tz: tz
     }
     if course_day is not None:
         log["course_day"] = course_day
-    await db.logs.insert_one(dict(log))
+    saved = None
+    if body.request_id:
+        saved = await db.logs.find_one(
+            {"user_id": user["user_id"], "request_id": body.request_id, "deleted_at": None}, {"_id": 0}
+        )
+        log["request_id"] = body.request_id
+    if saved:
+        log = saved
+    else:
+        await db.logs.insert_one(dict(log))
     # A stage counts a day whenever one of its practices is done, from
     # wherever it was started (Today, the library, the stage page).
     stage_orders = {body.stage_order} if body.stage_order is not None else set()
@@ -1061,7 +1096,7 @@ def haversine_km(lat1, lon1, lat2, lon2) -> float:
     return 2 * r * math.asin(math.sqrt(a))
 
 
-class MeetupIn(BaseModel):
+class MeetupIn(Trimmed):
     title: str = Field(min_length=3, max_length=100)
     description: str = Field(default="", max_length=1000)
     tradition: str = "mixed"  # dao | ayurveda | mixed
@@ -1086,7 +1121,10 @@ def normalise_start(raw: str) -> str:
         raise HTTPException(status_code=400, detail="That start time is not valid.")
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    dt = dt.astimezone(timezone.utc)
+    try:
+        dt = dt.astimezone(timezone.utc)
+    except OverflowError:  # year 1 or 9999, pushed off the calendar by its zone
+        raise HTTPException(status_code=400, detail="That start time is not valid.")
     now = now_utc()
     if dt < now - timedelta(minutes=5):
         raise HTTPException(status_code=400, detail="Pick a time that has not passed yet.")
@@ -1173,6 +1211,9 @@ async def meetup_card(m: dict, user_id: str, lat=None, lng=None) -> dict:
 
 @api.get("/meetups")
 async def list_meetups(user: dict = Depends(get_current_user), lat: Optional[float] = None, lng: Optional[float] = None):
+    # "nan" and "inf" are valid floats to the parser but not places on Earth.
+    if lat is None or lng is None or not (abs(lat) <= 90 and abs(lng) <= 180):
+        lat = lng = None
     now_iso = (now_utc() - timedelta(hours=3)).isoformat()
     hidden = await safety.hidden_user_ids(db, user["user_id"])
     docs = (
@@ -1439,6 +1480,17 @@ async def optional_user(authorization: Optional[str] = Header(default=None)) -> 
 
 api.include_router(analytics.build_router(db, optional_user, get_current_user, safety.is_admin))
 app.include_router(api)
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request: Request, exc: RequestValidationError):
+    """Say what is wrong without repeating the input back.
+
+    The default answer quotes the value, so a bad password came back in plain
+    text, and a NaN could not be written as JSON and turned into a 500.
+    """
+    errors = [{"type": e.get("type"), "loc": list(e.get("loc", ())), "msg": e.get("msg")} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
 
 # Origins come from CORS_ORIGINS (comma-separated) in deployed environments.
 # Auth travels in an Authorization header rather than a cookie, so credentialed

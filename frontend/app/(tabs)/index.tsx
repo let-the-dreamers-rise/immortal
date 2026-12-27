@@ -1,19 +1,17 @@
 import { useCallback, useState } from "react";
-import { Dimensions, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretRight, Check, Lock, GearSix } from "@/src/components/icons";
 
-import { Badge, Loading, Txt } from "@/src/components/ui";
-import { apiFetch } from "@/src/api/client";
+import { Badge, ErrorState, Loading, Txt } from "@/src/components/ui";
+import { apiFetch, errorMessage } from "@/src/api/client";
+import { Landscape } from "@/src/scenery/Landscape";
+import { useColumnWidth, useLoadOnView } from "@/src/utils/layout";
 import { useAuth } from "@/src/context/AuthContext";
-import { colors, fonts, IMAGES, radius, spacing } from "@/src/theme";
+import { colors, fonts, radius, spacing } from "@/src/theme";
 
-const { width } = Dimensions.get("window");
 const CENTER = 56;
-const SIDE = (width - spacing.xl * 2 - CENTER) / 2;
 
 type Stage = {
   order: number;
@@ -33,23 +31,25 @@ export default function PathScreen() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [stages, setStages] = useState<Stage[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const res = await apiFetch<{ stages: Stage[] }>("/path/stages");
       setStages(res.stages);
-    } catch {
-      setStages([]);
+      setError(null);
+    } catch (e) {
+      // Without this a lost connection showed a path with no stages on it.
+      setError(errorMessage(e));
     }
   }, []);
 
   // Wait for the session token to be restored before fetching: a gated request
-  // sent during bootstrap 401s, and the catch below would pin an empty path.
-  useFocusEffect(
+  // sent during bootstrap 401s.
+  useLoadOnView(
     useCallback(() => {
-      if (authLoading) return;
-      load();
+      if (!authLoading) load();
     }, [authLoading, load])
   );
 
@@ -69,7 +69,7 @@ export default function PathScreen() {
       </View>
 
       {!stages ? (
-        <Loading />
+        error ? <ErrorState message={error} onRetry={() => { setError(null); load(); }} /> : <Loading />
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: spacing.xxxl }}
@@ -77,16 +77,12 @@ export default function PathScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brandPrimary} />}
         >
           <View style={styles.hero}>
-            <Image source={{ uri: IMAGES.pathHero }} style={StyleSheet.absoluteFill} contentFit="cover" />
-            <LinearGradient
-              colors={["rgba(26,25,24,0.1)", "rgba(26,25,24,0.7)"]}
-              style={StyleSheet.absoluteFill}
-            />
+            <Landscape scene="dawn" veil={0.1} fadeTo={colors.surfaceSecondary} position={{ top: "42%", left: 0 }} />
             <View style={styles.heroContent}>
-              <Txt variant="caption" color={colors.onSurfaceInverse} style={{ opacity: 0.85 }}>
+              <Txt variant="caption" color={colors.brandSecondary}>
                 YEAR 1 · FOUNDATION (筑基)
               </Txt>
-              <Txt variant="display" color={colors.onSurfaceInverse} style={{ fontSize: 34, lineHeight: 38, marginTop: spacing.xs }}>
+              <Txt variant="display" style={{ fontSize: 34, lineHeight: 38, marginTop: spacing.xs }}>
                 {user?.display_name?.split(" ")[0] || "Traveler"}, your journey begins here.
               </Txt>
             </View>
@@ -136,6 +132,7 @@ export default function PathScreen() {
 }
 
 function StageNode({ stage, left, onPress }: { stage: Stage; left: boolean; onPress: () => void }) {
+  const side = (useColumnWidth() - spacing.xl * 2 - CENTER) / 2;
   const locked = stage.state === "locked";
   const done = stage.state === "completed";
   const active = stage.state === "in_progress";
@@ -146,7 +143,7 @@ function StageNode({ stage, left, onPress }: { stage: Stage; left: boolean; onPr
       onPress={onPress}
       style={[
         styles.card,
-        { width: SIDE },
+        { width: side },
         (active || done) && { borderColor: colors.brandPrimary },
         locked && { opacity: 0.5 },
       ]}
@@ -170,7 +167,7 @@ function StageNode({ stage, left, onPress }: { stage: Stage; left: boolean; onPr
 
   return (
     <View style={styles.row}>
-      {left ? card : <View style={{ width: SIDE }} />}
+      {left ? card : <View style={{ width: side }} />}
       <View style={styles.center}>
         <View style={styles.line} />
         <View
@@ -192,7 +189,7 @@ function StageNode({ stage, left, onPress }: { stage: Stage; left: boolean; onPr
           )}
         </View>
       </View>
-      {left ? <View style={{ width: SIDE }} /> : card}
+      {left ? <View style={{ width: side }} /> : card}
     </View>
   );
 }

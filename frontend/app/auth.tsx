@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { Linking, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,7 +7,9 @@ import { CaretLeft, Eye, EyeSlash } from "@/src/components/icons";
 
 import { Button, Txt } from "@/src/components/ui";
 import { useAuth } from "@/src/context/AuthContext";
-import { colors, fonts, IMAGES, radius, spacing } from "@/src/theme";
+import { Landscape } from "@/src/scenery/Landscape";
+import { sceneForHour } from "@/src/scenery/scenes";
+import { colors, fonts, radius, spacing } from "@/src/theme";
 
 type Mode = "login" | "register" | "forgot" | "reset";
 
@@ -97,12 +97,7 @@ export default function AuthScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.hero}>
-        <Image source={{ uri: IMAGES.onboardingBg }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        <LinearGradient
-          colors={["rgba(26,25,24,0.15)", "rgba(26,25,24,0.55)", colors.surface]}
-          locations={[0, 0.55, 1]}
-          style={StyleSheet.absoluteFill}
-        />
+        <Landscape scene={sceneForHour(new Date().getHours())} veil={0.1} fadeTo={colors.surface} position={{ top: "45%", left: 0 }} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back"
@@ -111,13 +106,13 @@ export default function AuthScreen() {
           hitSlop={10}
           testID="auth-back"
         >
-          <CaretLeft size={22} color={colors.onSurfaceInverse} weight="bold" />
+          <CaretLeft size={22} color={colors.onSurface} weight="bold" />
         </Pressable>
         <View style={[styles.heroContent, { paddingTop: insets.top + spacing.xxl }]}>
-          <Txt variant="display" color={colors.onSurfaceInverse} style={{ fontSize: 52, lineHeight: 56 }}>
+          <Txt variant="display" style={{ fontSize: 52, lineHeight: 56 }}>
             長生
           </Txt>
-          <Txt variant="subtitle" color={colors.onSurfaceInverse} style={{ marginTop: spacing.xs, opacity: 0.9 }}>
+          <Txt variant="subtitle" style={{ marginTop: spacing.xs }}>
             Five quiet minutes a day, from a tradition that never stopped hoping
           </Txt>
         </View>
@@ -302,14 +297,14 @@ function PasswordField({ label, testID, ...props }: FieldProps) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
-  hero: { height: 280 },
+  hero: { height: 240 },
   back: {
     position: "absolute",
     left: spacing.lg,
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(26,25,24,0.35)",
+    backgroundColor: "rgba(247,245,240,0.8)",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,

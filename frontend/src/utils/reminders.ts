@@ -80,9 +80,20 @@ function nudgeFor(weekday: number) {
 
 export type PermissionOutcome = "granted" | "denied" | "blocked";
 
+// Android 13 and later only shows the permission question to an app that
+// already has a channel, so this comes before asking as well as scheduling.
+async function ensureChannel() {
+  if (Platform.OS !== "android") return;
+  await Notifications.setNotificationChannelAsync("daily-practice", {
+    name: "Daily practice",
+    importance: Notifications.AndroidImportance.DEFAULT,
+  });
+}
+
 export async function requestReminderPermission(): Promise<PermissionOutcome> {
   if (Platform.OS === "web") return "denied";
   try {
+    await ensureChannel();
     const current = await Notifications.getPermissionsAsync();
     if (current.granted) return "granted";
     if (!current.canAskAgain) return "blocked";
@@ -98,12 +109,7 @@ export async function scheduleDailyReminder(hour: number, minute: number, _path?
   if (Platform.OS === "web") return;
   try {
     await Notifications.cancelAllScheduledNotificationsAsync();
-    if (Platform.OS === "android") {
-      await Notifications.setNotificationChannelAsync("daily-practice", {
-        name: "Daily practice",
-        importance: Notifications.AndroidImportance.DEFAULT,
-      });
-    }
+    await ensureChannel();
     // One weekly notification per weekday, each with its own nudge. A single
     // DAILY trigger repeats the text it was scheduled with forever, so the
     // rotation above never actually rotated.

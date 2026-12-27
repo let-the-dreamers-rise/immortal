@@ -149,7 +149,13 @@ def build_router(
         q: dict = {"deleted_at": None}
         if scope == "mine":
             joined = [m["lineage_id"] async for m in db.lineage_members.find({"user_id": user["user_id"]}, {"_id": 0})]
-            q["$or"] = [{"author_id": user["user_id"]}, {"lineage_id": {"$in": joined}}]
+            # A lineage hidden after reports, or by someone since blocked, opens
+            # as "not found", so it is not listed either.
+            hidden = await hidden_user_ids(user["user_id"])
+            q["$or"] = [
+                {"author_id": user["user_id"]},
+                {"lineage_id": {"$in": joined}, "hidden": {"$ne": True}, "author_id": {"$nin": list(hidden)}},
+            ]
         else:
             hidden = await hidden_user_ids(user["user_id"])
             q["hidden"] = {"$ne": True}
@@ -210,7 +216,12 @@ def build_router(
         docs = {
             d["lineage_id"]: d
             async for d in db.lineages.find(
-                {"lineage_id": {"$in": [m["lineage_id"] for m in mine]}, "deleted_at": None, "hidden": {"$ne": True}},
+                {
+                    "lineage_id": {"$in": [m["lineage_id"] for m in mine]},
+                    "deleted_at": None,
+                    "hidden": {"$ne": True},
+                    "author_id": {"$nin": hidden},
+                },
                 {"_id": 0},
             )
         }
@@ -279,6 +290,7 @@ def build_router(
                 "summary": doc["summary"],
                 "horizon_days": doc["horizon_days"],
                 "daily_minutes": doc["daily_minutes"],
+                "start_minutes": doc.get("start_minutes"),
                 "author_name": (author or {}).get("display_name"),
                 "practitioners": carrying,
                 "carried_recently": recent,
@@ -293,7 +305,15 @@ def build_router(
         (card,) = await cards([doc], user["user_id"], now)
         parent = None
         if doc.get("parent_id"):
-            p = await db.lineages.find_one({"lineage_id": doc["parent_id"], "deleted_at": None}, {"_id": 0})
+            p = await db.lineages.find_one(
+                {
+                    "lineage_id": doc["parent_id"],
+                    "deleted_at": None,
+                    "hidden": {"$ne": True},
+                    "author_id": {"$nin": list(hidden)},
+                },
+                {"_id": 0},
+            )
             if p:
                 parent = {"lineage_id": p["lineage_id"], "title": p["title"], "chinese": p.get("chinese")}
         branch_docs = await db.lineages.find(

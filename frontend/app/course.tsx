@@ -1,7 +1,7 @@
 // The twelve-week course: where you are, what today is, and what is coming.
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Check } from "@/src/components/icons";
 
@@ -9,6 +9,7 @@ import { Button, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage } from "@/src/api/client";
 import { goBack } from "@/src/utils/navigation";
 import { notify } from "@/src/utils/feedback";
+import { useLoadOnView } from "@/src/utils/layout";
 import { CourseTomorrow } from "@/src/course/CourseToday";
 import type { CourseDay, CourseProgress, CourseWeek } from "@/src/course/types";
 import { Landscape } from "@/src/scenery/Landscape";
@@ -34,7 +35,7 @@ export default function CourseScreen() {
     }
   }, []);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnView(load);
 
   const setPaused = async (paused: boolean) => {
     if (pausing) return;

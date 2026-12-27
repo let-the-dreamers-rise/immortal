@@ -15,7 +15,7 @@ import { LineageCard } from "@/src/lineages/LineageCard";
 import { LineagePreview } from "@/src/lineages/LineagePreview";
 import { shareLineage } from "@/src/utils/share";
 import { track } from "@/src/analytics/track";
-import { horizonLabel, NOTE_KINDS, type LineageDetail, type LineageNote } from "@/src/lineages/types";
+import { horizonLabel, minutesLabel, NOTE_KINDS, type LineageDetail, type LineageNote } from "@/src/lineages/types";
 import { plural, shortDate } from "@/src/utils/format";
 
 export default function LineageRoute() {
@@ -143,10 +143,10 @@ function LineageScreen() {
         {l.chinese ? <Txt variant="displaySm" color={colors.brandSecondary}>{l.chinese}</Txt> : null}
         <Txt variant="display" style={{ fontSize: 32, lineHeight: 36 }}>{l.title}</Txt>
         <Txt variant="caption" color={colors.brandPrimary} style={{ marginTop: spacing.sm }}>
-          {horizonLabel(l.horizon_days).toUpperCase()} · {l.daily_minutes} MIN A DAY · {l.practitioners} CARRYING
+          {horizonLabel(l.horizon_days).toUpperCase()} · {minutesLabel(l).toUpperCase()}
         </Txt>
-        <Txt variant="caption" style={{ marginTop: spacing.xs }}>
-          RECORDED BY {(l.author.display_name ?? "a practitioner").toUpperCase()}
+        <Txt variant="caption" style={{ marginTop: spacing.xs, lineHeight: 18 }}>
+          {l.practitioners > 0 ? `${l.practitioners} CARRYING` : "OPEN: BE THE FIRST TO CARRY IT"}{"\n"}RECORDED BY {(l.author.display_name ?? "a practitioner").toUpperCase()}
         </Txt>
         {l.parent ? (
           <Pressable onPress={() => router.push(`/lineage/${l.parent!.lineage_id}`)} style={styles.parentLink}>
@@ -191,7 +191,7 @@ function LineageScreen() {
             </>
           ) : (
             <>
-              <Txt variant="bodySm">Take this up to log your days and see how far you have carried it.</Txt>
+              <Txt variant="bodySm">Take this up to log your days and see how far you have carried it. Any length counts as a day.</Txt>
               <Button label="Take up this lineage" onPress={join} loading={busy} style={{ marginTop: spacing.md }} testID="lineage-join" />
             </>
           )}
@@ -201,7 +201,7 @@ function LineageScreen() {
           label={l.practitioners > 1 ? "Invite someone to carry it with you" : "Invite someone to carry it"}
           variant="secondary"
           small
-          onPress={() => shareLineage(l.lineage_id, l.title, l.daily_minutes)}
+          onPress={() => shareLineage(l.lineage_id, l.title, l.start_minutes ?? l.daily_minutes)}
           style={{ marginTop: spacing.lg }}
           testID="lineage-invite"
         />

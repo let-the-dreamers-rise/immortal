@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking, Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -41,6 +41,16 @@ export default function Settings() {
   const [restoring, setRestoring] = useState(false);
   const [name, setName] = useState(user?.display_name || "");
   const [bio, setBio] = useState(user?.bio || "");
+  // Opened straight from a link, this screen mounts before the account is known.
+  const loadedFor = useRef(user?.user_id);
+  useEffect(() => {
+    if (!user || loadedFor.current === user.user_id) return;
+    loadedFor.current = user.user_id;
+    setName(user.display_name || "");
+    setBio(user.bio || "");
+    setRemEnabled((IS_WEB ? user.email_reminder_enabled : user.reminder_enabled) ?? false);
+    setRemHour(user.reminder_hour ?? 8);
+  }, [user]);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [remEnabled, setRemEnabled] = useState((IS_WEB ? user?.email_reminder_enabled : user?.reminder_enabled) ?? false);
@@ -242,7 +252,7 @@ export default function Settings() {
           <Txt variant="caption" style={{ marginTop: spacing.sm }}>
             {webReminders
               ? "In the browser this is one email a day, sent only if you haven’t practised yet."
-              : "Reminders are not available in the browser yet. The phone app can send them."}
+              : "Reminders will come with the phone app. Until then, tie your practice to something you already do, like the first cup of tea."}
           </Txt>
         ) : null}
 

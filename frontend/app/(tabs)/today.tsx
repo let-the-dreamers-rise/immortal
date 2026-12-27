@@ -1,12 +1,13 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { GearSix } from "@/src/components/icons";
 
 import { Button, ErrorState, Loading, Txt } from "@/src/components/ui";
-import { apiFetch, errorMessage } from "@/src/api/client";
+import { apiFetch, errorMessage, newRequestId } from "@/src/api/client";
 import { notify } from "@/src/utils/feedback";
+import { useLoadOnView } from "@/src/utils/layout";
 import { ReminderOffer } from "@/src/components/ReminderOffer";
 import { useAuth } from "@/src/context/AuthContext";
 import { colors, fonts, radius, spacing } from "@/src/theme";
@@ -112,11 +113,18 @@ export default function TodayScreen() {
   }, [loadLineages]);
 
   // For a day practised away from the app: count it in one tap.
+  const doneId = useRef<string | null>(null);
   const markDone = async () => {
     if (marking) return;
     setMarking(true);
+    // Kept until it works, so a second tap after a lost answer is the same day.
+    doneId.current = doneId.current ?? newRequestId();
     try {
-      await apiFetch("/logs", { method: "POST", body: { body: "", nothing_happened: true, visibility: "private" } });
+      await apiFetch("/logs", {
+        method: "POST",
+        body: { body: "", nothing_happened: true, visibility: "private", request_id: doneId.current },
+      });
+      doneId.current = null;
       track("day_counted", { from: "today" });
       await load();
     } catch (e) {
@@ -127,7 +135,7 @@ export default function TodayScreen() {
   };
 
   // Wait for the session token to be restored before fetching.
-  useFocusEffect(
+  useLoadOnView(
     useCallback(() => {
       if (!authLoading) load();
     }, [authLoading, load])

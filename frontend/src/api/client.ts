@@ -10,6 +10,18 @@ export function setAuthToken(token: string | null) {
   authToken = token;
 }
 
+// Called when the server no longer accepts the saved session: it expired, or
+// the person signed out everywhere from another device.
+let onSessionEnded: () => void = () => {};
+export function setOnSessionEnded(fn: () => void) {
+  onSessionEnded = fn;
+}
+
+/** A name for one save, so sending it again after a lost answer adds nothing twice. */
+export function newRequestId(): string {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+}
+
 export class ApiError extends Error {
   status: number;
   data: any;
@@ -64,24 +76,27 @@ export async function apiFetch<T = any>(path: string, opts: Opts = {}): Promise<
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
+  let text: string;
+  const sentToken = authToken;
   try {
     res = await fetch(API_BASE + path, {
       method,
       headers: {
         "Content-Type": "application/json",
         ...clockHeaders(),
-        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...(sentToken ? { Authorization: `Bearer ${sentToken}` } : {}),
         ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
+    // Still inside the time limit: a signal can drop halfway through the answer.
+    text = await res.text();
   } catch {
     throw new ApiError(0, OFFLINE_MESSAGE);
   } finally {
     clearTimeout(timer);
   }
-  const text = await res.text();
   let data: any = null;
   try {
     data = text ? JSON.parse(text) : null;
@@ -105,6 +120,8 @@ export async function apiFetch<T = any>(path: string, opts: Opts = {}): Promise<
             ? "Please use a password of at least 8 characters."
             : "Please check what you entered.";
     }
+    // A wrong current password is also a 401, and says nothing about the session.
+    if (res.status === 401 && sentToken && sentToken === authToken && path !== "/auth/password") onSessionEnded();
     if (res.status >= 500) message = "Something went wrong on our side. Please try again in a moment.";
     throw new ApiError(res.status, String(message), data);
   }

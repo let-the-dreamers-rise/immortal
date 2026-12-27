@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -7,7 +7,17 @@ import { Button, Txt } from "@/src/components/ui";
 import { useAuth } from "@/src/context/AuthContext";
 import { apiFetch, errorMessage } from "@/src/api/client";
 import { claimGuestPractice } from "@/src/utils/guestPractice";
+import { Landscape } from "@/src/scenery/Landscape";
 import { colors, fonts, radius, spacing } from "@/src/theme";
+
+// Ready answers, because a blank box right after signing up is where people
+// stop. Tapping one fills the box, and it can still be edited.
+const ANSWERS = [
+  "To stay strong as I grow old.",
+  "To find a little calm each day.",
+  "To learn the old practices properly.",
+  "Because I would like to live a very long time.",
+];
 
 // Immortal is Chinese Dao practice and nothing else, so there is no path to
 // choose: one question, then straight to the first practice.
@@ -39,6 +49,7 @@ export default function Onboarding() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
+      <Landscape scene="day" veil={0.35} />
       <KeyboardAwareScrollView
         contentContainerStyle={{ padding: spacing.xl, paddingBottom: insets.bottom + 120 }}
         bottomOffset={24}
@@ -49,7 +60,7 @@ export default function Onboarding() {
           What draws you to longevity?
         </Txt>
         <Txt variant="bodySm" style={{ marginTop: spacing.sm, marginBottom: spacing.lg }}>
-          There is no wrong answer. This is just for you — a note to return to later.
+          There is no wrong answer. Only you see it, and Immortal shows it back to you as your days add up.
         </Txt>
 
         <TextInput
@@ -63,8 +74,22 @@ export default function Onboarding() {
           testID="onboarding-intention-input"
         />
 
+        <View style={styles.answers}>
+          {ANSWERS.map((a) => (
+            <Pressable
+              key={a}
+              accessibilityRole="button"
+              onPress={() => setIntention(a)}
+              style={[styles.answer, intention === a && styles.answerOn]}
+              testID={`onboarding-answer-${ANSWERS.indexOf(a)}`}
+            >
+              <Txt variant="bodySm" color={colors.onSurface}>{a}</Txt>
+            </Pressable>
+          ))}
+        </View>
+
         <Txt variant="bodySm" style={{ marginTop: spacing.xl }}>
-          Next you get one short Daoist practice for right now. Most take a few minutes and need no
+          You can also leave this empty. Next you get one short Daoist practice for right now. Most take a few minutes and need no
           experience, no mat and no special clothes.
         </Txt>
       </KeyboardAwareScrollView>
@@ -101,6 +126,16 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: colors.onSurface,
   },
+  answers: { marginTop: spacing.md, gap: spacing.sm, alignItems: "flex-start" },
+  answer: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+  },
+  answerOn: { borderColor: colors.brandPrimary, backgroundColor: colors.surfaceTertiary },
   footer: {
     position: "absolute",
     left: 0,

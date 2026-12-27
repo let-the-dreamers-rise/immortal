@@ -9,7 +9,7 @@ import { Button, ErrorState, Loading, Txt } from "@/src/components/ui";
 import { apiFetch, errorMessage } from "@/src/api/client";
 import { rememberPath } from "@/src/utils/pendingPath";
 import { colors, radius, spacing } from "@/src/theme";
-import { horizonLabel, type LineagePreview as Preview } from "./types";
+import { horizonLabel, minutesLabel, type LineagePreview as Preview } from "./types";
 
 export function LineagePreview({ id }: { id: string }) {
   const insets = useSafeAreaInsets();
@@ -32,13 +32,18 @@ export function LineagePreview({ id }: { id: string }) {
 
   const go = async (mode: "register" | "login") => {
     await rememberPath(`/lineage/${id}`);
-    router.push(mode === "register" ? "/auth?mode=register" : "/auth");
+    router.push(mode === "register" ? "/auth?mode=register" : "/auth?mode=login");
   };
 
   if (!data) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
         {error ? <ErrorState message={error} onRetry={load} /> : <Loading />}
+        {error ? (
+          <Pressable onPress={() => router.replace("/welcome")} style={{ alignItems: "center", padding: spacing.xl }} testID="lineage-preview-home">
+            <Txt variant="bodySm" color={colors.brandPrimary}>What is Immortal?</Txt>
+          </Pressable>
+        ) : null}
       </View>
     );
   }
@@ -58,7 +63,7 @@ export function LineagePreview({ id }: { id: string }) {
       ) : null}
       <Txt variant="display" style={styles.title}>{data.title}</Txt>
       <Txt variant="caption" color={colors.brandPrimary} style={{ marginTop: spacing.sm }}>
-        {horizonLabel(data.horizon_days).toUpperCase()} · {data.daily_minutes} MIN A DAY
+        {horizonLabel(data.horizon_days).toUpperCase()} · {minutesLabel(data).toUpperCase()}
       </Txt>
       <Txt variant="body" style={{ marginTop: spacing.lg }}>{data.summary}</Txt>
 

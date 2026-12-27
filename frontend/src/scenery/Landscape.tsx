@@ -2,7 +2,7 @@
 // moves, so the page feels alive without anything asking for attention.
 import { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, View, type ViewStyle } from "react-native";
-import { Image } from "expo-image";
+import { Image, type ImageContentPosition } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { SCENES, type Scene } from "./scenes";
@@ -14,13 +14,15 @@ type Props = {
   veilColor?: string;
   /** Fade the bottom edge into this colour, for a picture that ends a section. */
   fadeTo?: string;
-  position?: "top" | "center" | "bottom";
+  /** Where that fade starts, 0 at the top to 1. Start it higher when text sits on the picture. */
+  fadeFrom?: number;
+  position?: ImageContentPosition;
   style?: ViewStyle;
 };
 
 const DRIFT_MS = 24000;
 
-export function Landscape({ scene, veil = 0, veilColor = "#F7F5F0", fadeTo, position = "bottom", style }: Props) {
+export function Landscape({ scene, veil = 0, veilColor = "#F7F5F0", fadeTo, fadeFrom = 0.55, position = "bottom", style }: Props) {
   const t = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export function Landscape({ scene, veil = 0, veilColor = "#F7F5F0", fadeTo, posi
       {fadeTo ? (
         <LinearGradient
           colors={["transparent", fadeTo]}
-          locations={[0.55, 1]}
+          locations={[fadeFrom, 1]}
           style={StyleSheet.absoluteFill}
         />
       ) : null}

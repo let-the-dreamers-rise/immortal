@@ -192,7 +192,7 @@ def test_failed_logins_lock_the_email(client, user):
 
 def test_forwarded_for_cannot_dodge_the_ip_throttle(client):
     codes = []
-    for i in range(10):
+    for i in range(server.AUTH_MAX_PER_ADDRESS + 1):
         r = client.post(
             "/api/auth/login",
             json={"email": f"nobody{i}@example.com", "password": "whatever1"},

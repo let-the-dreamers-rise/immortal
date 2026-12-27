@@ -24,7 +24,7 @@ def attempt(aws, address, forwarded="203.0.113.9"):
 
 
 def test_limit_follows_the_caller_and_cannot_be_dodged(aws):
-    codes = [attempt(aws, "198.51.100.1", forwarded=f"192.0.2.{i}") for i in range(server.AUTH_MAX_ATTEMPTS + 1)]
+    codes = [attempt(aws, "198.51.100.1", forwarded=f"192.0.2.{i}") for i in range(server.AUTH_MAX_PER_ADDRESS + 1)]
     assert codes[-1] == 429
     assert attempt(aws, "198.51.100.2") == 401
 
