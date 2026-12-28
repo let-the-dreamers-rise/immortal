@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft } from "@/src/components/icons";
 
 import { Txt } from "@/src/components/ui";
-import { PRIVACY, TERMS } from "@/src/legal/generated";
+import { CONTACT, HEALTH_DATA, PRIVACY, TERMS } from "@/src/legal/generated";
 
 // The public page Google Play asks for: how to delete an Immortal account and
 // its data, readable without signing in, at /legal/delete-account.
@@ -35,7 +35,11 @@ If you can no longer sign in, email **ashwingoyal2006@gmail.com** from the addre
 - Who you follow, who follows you, reminders, reports you sent and blocks
 - Usage events tied to your account
 
-Nothing is kept in anonymised form. Backup copies cycle out within 30 days.
+Nothing is kept in anonymised form. Two things are not linked to your account and stay until they expire: usage events from before you signed in, which carry only a random device number (400 days), and reports other members sent about you, which moderators keep.
+
+## Delete some of it, and keep the account
+
+You can delete any journal entry, comment, note, lineage or circle on its own page. It disappears at once and is erased within 30 days, or within 180 days if someone had reported it.
 
 ## What is not deleted
 
@@ -95,11 +99,19 @@ function Markdown({ source }: { source: string }) {
   return <>{out}</>;
 }
 
+const PAGES: Record<string, string> = {
+  terms: TERMS,
+  privacy: PRIVACY,
+  "health-data": HEALTH_DATA,
+  contact: CONTACT,
+  "delete-account": DELETE_ACCOUNT,
+};
+
 export default function LegalScreen() {
   const { doc } = useLocalSearchParams<{ doc: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const source = doc === "privacy" ? PRIVACY : doc === "delete-account" ? DELETE_ACCOUNT : TERMS;
+  const source = (doc && PAGES[doc]) || TERMS;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + spacing.sm }]}>

@@ -21,6 +21,7 @@ type Props = Record<string, string | number | boolean | null>;
 type Event = { name: EventName; props: Props };
 
 const DEVICE_KEY = "immortal_device_id";
+const OFF_KEY = "immortal_usage_off";
 const FLUSH_MS = 2000;
 const MAX_BATCH = 20;
 
@@ -52,8 +53,23 @@ function getDeviceId(): Promise<string> {
   return deviceId;
 }
 
+/** Whether this device sends usage numbers. On unless the person turns it off in Settings. */
+export async function usageOn(): Promise<boolean> {
+  try {
+    return (await storage.getItem<string>(OFF_KEY, "")) !== "1";
+  } catch {
+    return true;
+  }
+}
+
+export async function setUsageOn(on: boolean) {
+  if (!on) queue = [];
+  await storage.setItem(OFF_KEY, on ? "" : "1");
+}
+
 async function flush() {
   timer = null;
+  if (!(await usageOn())) queue = [];
   if (queue.length === 0) return;
   const batch = queue.slice(0, MAX_BATCH);
   queue = queue.slice(MAX_BATCH);

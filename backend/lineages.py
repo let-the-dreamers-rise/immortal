@@ -20,6 +20,7 @@ from typing import Awaitable, Callable, List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
+import privacy
 from billing import enforcing, user_is_premium
 from localtime import client_tz, local_now
 
@@ -361,11 +362,8 @@ def build_router(
 
     @router.delete("/lineages/{lineage_id}")
     async def delete_lineage(lineage_id: str, user: dict = Depends(get_current_user)):
-        res = await db.lineages.update_one(
-            {"lineage_id": lineage_id, "author_id": user["user_id"], "deleted_at": None},
-            {"$set": {"deleted_at": _now()}},
-        )
-        if res.matched_count == 0:
+        mine = {"lineage_id": lineage_id, "author_id": user["user_id"], "deleted_at": None}
+        if not await privacy.soft_delete(db, "lineages", mine):
             raise HTTPException(status_code=404, detail="Lineage not found")
         return {"ok": True}
 
@@ -427,10 +425,7 @@ def build_router(
 
     @router.delete("/lineage-notes/{note_id}")
     async def delete_note(note_id: str, user: dict = Depends(get_current_user)):
-        res = await db.lineage_notes.update_one(
-            {"note_id": note_id, "user_id": user["user_id"]}, {"$set": {"deleted_at": _now()}}
-        )
-        if res.matched_count == 0:
+        if not await privacy.soft_delete(db, "lineage_notes", {"note_id": note_id, "user_id": user["user_id"]}):
             raise HTTPException(status_code=404, detail="Note not found")
         return {"ok": True}
 

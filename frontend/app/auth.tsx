@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CaretLeft, Eye, EyeSlash } from "@/src/components/icons";
 
 import { Button, Txt } from "@/src/components/ui";
+import { allAgreed, ConsentBoxes, NO_CONSENT } from "@/src/legal/ConsentBoxes";
 import { useAuth } from "@/src/context/AuthContext";
 import { Landscape } from "@/src/scenery/Landscape";
 import { sceneForHour } from "@/src/scenery/scenes";
@@ -35,6 +36,7 @@ export default function AuthScreen() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [consent, setConsent] = useState(NO_CONSENT);
   const [busy, setBusy] = useState(false);
 
   const switchTo = (next: Mode) => {
@@ -48,6 +50,7 @@ export default function AuthScreen() {
     if (mode === "register" && name.trim().length < 2) return "Choose a display name (2+ characters).";
     if ((mode === "register" || mode === "reset") && password.length < MIN_PASSWORD)
       return `Use at least ${MIN_PASSWORD} characters for your password.`;
+    if (mode === "register" && !allAgreed(consent)) return "Please tick all three boxes to create an account.";
     if (mode === "login" && !password) return "Enter your password.";
     if (mode === "reset" && !/^\d{6}$/.test(code.trim())) return "The code is six digits.";
     return null;
@@ -64,7 +67,7 @@ export default function AuthScreen() {
     setBusy(true);
     try {
       const e = email.trim();
-      if (mode === "register") await register(e, password, name.trim());
+      if (mode === "register") await register(e, password, name.trim(), consent);
       else if (mode === "login") await login(e, password);
       else if (mode === "forgot") {
         await requestPasswordReset(e);
@@ -199,6 +202,8 @@ export default function AuthScreen() {
           </Pressable>
         )}
 
+        {mode === "register" ? <ConsentBoxes value={consent} onChange={(c) => { setError(null); setConsent(c); }} /> : null}
+
         {notice ? (
           <Txt variant="bodySm" color={colors.success} style={{ marginTop: spacing.sm }} testID="auth-notice">
             {notice}
@@ -237,8 +242,7 @@ export default function AuthScreen() {
         </Pressable>
 
         <Txt variant="caption" center style={styles.disclaimer}>
-          This is historical exploration and personal practice, not medical advice. By continuing you confirm
-          you are 18 or older and agree to the{" "}
+          This is historical exploration and personal practice, not medical advice. Read the{" "}
           <Txt variant="caption" color={colors.brandPrimary} onPress={() => router.push("/legal/terms")}>
             Terms
           </Txt>{" "}

@@ -13,6 +13,8 @@ import * as purchases from "@/src/billing/purchases";
 import { cancelDailyReminder, requestReminderPermission, scheduleDailyReminder } from "@/src/utils/reminders";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 import { goBack } from "@/src/utils/navigation";
+import { setUsageOn, usageOn } from "@/src/analytics/track";
+import { exportMyData } from "@/src/utils/exportData";
 import { shareApp } from "@/src/utils/share";
 import { shortDate } from "@/src/utils/format";
 
@@ -58,6 +60,25 @@ export default function Settings() {
   const [blocked, setBlocked] = useState(false);
   // Someone who already has it on can always turn it off.
   const webReminders = !!providers.email_reminders || remEnabled;
+  const [usage, setUsage] = useState(true);
+  const [exporting, setExporting] = useState(false);
+  useEffect(() => {
+    usageOn().then(setUsage);
+  }, []);
+  const toggleUsage = () => {
+    setUsage(!usage);
+    setUsageOn(!usage).catch(() => setUsage(usage));
+  };
+  const downloadData = async () => {
+    setExporting(true);
+    try {
+      await exportMyData();
+    } catch (e) {
+      notify("Could not get your data", errorMessage(e));
+    } finally {
+      setExporting(false);
+    }
+  };
   const [profileErr, setProfileErr] = useState<string | null>(null);
 
   // The reminder itself lives on the phone; the server copy only restores it
@@ -332,6 +353,20 @@ export default function Settings() {
 
         <Divider style={{ marginVertical: spacing.xxl }} />
 
+        {/* What a member can do with their own data, without writing to anyone. */}
+        <Txt variant="label">Your data</Txt>
+        <View style={[styles.remHeader, { marginTop: spacing.md }]}>
+          <Txt variant="bodySm" style={{ flex: 1, marginRight: spacing.lg }}>
+            Send usage numbers and error reports, so we can see what helps and what breaks. Never anything you write.
+          </Txt>
+          <Pressable onPress={toggleUsage} accessibilityRole="switch" accessibilityLabel="Send usage numbers" accessibilityState={{ checked: usage }} testID="usage-toggle" style={[styles.switch, usage && styles.switchOn]}>
+            <View style={[styles.knob, usage && styles.knobOn]} />
+          </Pressable>
+        </View>
+        <Button label="Download my data" variant="secondary" small loading={exporting} onPress={downloadData} style={{ marginTop: spacing.md }} testID="settings-export" />
+
+        <Divider style={{ marginVertical: spacing.xxl }} />
+
         <Pressable onPress={shareApp} style={styles.logout} testID="settings-share-link">
           <Txt variant="bodySm" color={colors.brandPrimary}>Share Immortal with someone</Txt>
         </Pressable>
@@ -353,6 +388,12 @@ export default function Settings() {
         </Pressable>
         <Pressable onPress={() => router.push("/legal/privacy")} style={styles.logout} testID="settings-privacy-link">
           <Txt variant="bodySm" color={colors.onSurfaceSecondary}>Privacy Policy</Txt>
+        </Pressable>
+        <Pressable onPress={() => router.push("/legal/health-data")} style={styles.logout} testID="settings-health-data-link">
+          <Txt variant="bodySm" color={colors.onSurfaceSecondary}>Health Data Notice</Txt>
+        </Pressable>
+        <Pressable onPress={() => router.push("/legal/contact")} style={styles.logout} testID="settings-contact-link">
+          <Txt variant="bodySm" color={colors.onSurfaceSecondary}>Complaints and contact</Txt>
         </Pressable>
 
         <Divider style={{ marginVertical: spacing.xxl }} />

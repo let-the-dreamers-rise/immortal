@@ -164,6 +164,23 @@ class TestClaimLanguage:
                 offenders.append((p["practice_id"], hit.group(0)))
         assert not offenders, f"outcome claims in modern_understanding: {offenders}"
 
+    # Conditions on the Schedule to India's Drugs and Magic Remedies Act, and
+    # body-function claims nobody has shown for these practices. Fine in a
+    # safety note, never as something a practice is good for.
+    BENEFIT = re.compile(
+        r"blood pressure|hypertension|diabet|parkinson|copd|arthrit|cancer|heart disease|glaucoma|obes"
+        r"|vagal|oxygen exchange|immun|circulation|digestion|fascia|circadian",
+        re.I,
+    )
+
+    def test_no_illness_or_body_function_is_offered_as_a_benefit(self):
+        for p in PRACTICES:
+            if p["tradition"] != "dao":  # retired, no longer shown
+                continue
+            for field in ("modern_understanding", "evidence_note"):
+                hit = self.BENEFIT.search(p.get(field) or "")
+                assert not hit, f"{p['practice_id']} {field}: {hit.group(0)}"
+
     def test_titles_and_categories_make_no_claims(self):
         for p in PRACTICES:
             assert not self.CLAIM.search(p["title"]), p["practice_id"]
