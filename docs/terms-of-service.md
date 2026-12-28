@@ -1,10 +1,10 @@
 # Terms of Service — Immortal
 
-**Last updated: 18 September 2026**
+**Last updated: 29 December 2026**
 
 These terms are the agreement between you and **Ashwin Goyal**, an individual developer based in India ("we", "us") covering your use of the Immortal app.
 
-By creating an account you accept them. If you do not accept them, do not use the app.
+You accept them by ticking the box when you create an account. If you do not accept them, do not create one.
 
 Contact: **ashwingoyal2006@gmail.com**
 
@@ -63,7 +63,7 @@ One person, one account. Keep your password secret. You are responsible for what
 
 **You own what you write.** Your journal entries, comments, and circle descriptions are yours.
 
-You grant us a non-exclusive, worldwide, royalty-free licence to store, reproduce, and display your content **solely to operate the service for you** — to save your entries, show them back to you, and show entries you have marked public to other users. That licence ends when you delete the content or your account, except for backup copies that cycle out within 30 days.
+You grant us a non-exclusive, worldwide, royalty-free licence to store, reproduce, and display your content **solely to operate the service for you** — to save your entries, show them back to you, and show entries you have marked public to other users. That licence ends when you delete the content or your account, except while deleted content is waiting to be erased, as the Privacy Policy explains.
 
 **We will not use your journal content to train AI models, sell it, or publish it anywhere outside the app.**
 
@@ -77,11 +77,17 @@ When you mark an entry public, you are choosing to publish it to other users. Ot
 - Sexual content, or content involving minors
 - Spam, advertising, or promotion of products, supplements, or paid services
 - Someone else's private information
-- Deliberately false claims about your practice or its results
+- Deliberately false claims about your practice or its results, or information you know is false or misleading
+- Anything that pretends to be another person, or an intimate or faked image of someone
+- Anything harmful to children
+- Viruses, or anything meant to damage a device or a service
+- Anything that threatens the unity, security or public order of India, or encourages a crime
 
 Lineages and field notes have one more rule: **do not post a method that is likely to hurt someone who follows it** (for example, long breath-holding, fasting beyond a day, or anything that tells people to stop medical treatment). Write cautions honestly.
 
-**Reporting and blocking.** Every post, reply, lineage, note, circle and profile has a report option, and you can block any member. When several members report the same item it is hidden until a moderator reviews it. We review reports and may remove content that breaks these rules and suspend or terminate accounts that do so. We are not obliged to monitor content, and we do not pre-screen it.
+**Reporting and blocking.** Every post, reply, lineage, note, circle and profile has a report option, and you can block any member. When several members report the same item it is hidden until a moderator reviews it. We review reports and may remove content that breaks these rules and suspend or terminate accounts that do so. We are not obliged to monitor content, and we do not pre-screen it. We remind members of these rules in the app about every three months.
+
+**Complaints.** The Grievance Officer is **Ashwin Goyal, ashwingoyal2006@gmail.com**. We confirm a complaint within 24 hours and settle it within 7 days. A request to remove something that breaks the law or these rules is decided within 36 hours. The Complaints and contact page in Settings has the details, and anyone can write, with or without an account.
 
 ---
 
@@ -119,7 +125,7 @@ We will make reasonable efforts to keep Immortal running and to fix problems whe
 
 Beyond that, and **to the fullest extent permitted by law, Immortal is provided "as is" and "as available", without warranties of any kind.** We do not promise it will be uninterrupted, error-free, or that it will suit any particular purpose. We do not promise any outcome, benefit, or result from any practice in it.
 
-The app may be unavailable, may lose data, or may be discontinued. Keep your own copy of anything you cannot bear to lose — you can request an export at any time.
+The app may be unavailable, may lose data, or may be discontinued. Keep your own copy of anything you cannot bear to lose — you can download your data in Settings at any time.
 
 ---
 
@@ -138,7 +144,7 @@ The core of Immortal is free to use. If you paid us nothing, (b) is the cap.
 
 ### Inner Chamber membership
 
-The optional Inner Chamber membership unlocks the Year 2 path and recording more than one lineage. It is sold through Google Play or the App Store, which take payment, and it **renews automatically** at the price shown at purchase until you cancel it in your store account settings, at least 24 hours before the renewal date. Refunds are handled by the store under its own policy. The membership adds content and features; like everything else here, it promises no health outcome.
+The optional Inner Chamber membership unlocks the Year 2 path and recording more than one lineage. It is sold through Google Play or the App Store, which take payment, and it **renews automatically** at the price shown at purchase until you cancel it in your store account settings. Cancel before the renewal date to avoid the next charge. Deleting the app or your account does not cancel it. Refunds are handled by the store under its own policy. The membership adds content and features; like everything else here, it promises no health outcome.
 
 ---
 
@@ -170,7 +176,7 @@ If you are a consumer resident elsewhere, this clause does not deprive you of th
 
 ## 13. Changes to these terms
 
-We may update these terms. If a change materially affects your rights, we will notify you in the app before it takes effect and update the date at the top. If you do not accept the new terms, stop using the app and delete your account. Continuing to use it after the change means you accept it.
+We may update these terms. If a change materially affects your rights, we will ask you in the app to agree to the new version and update the date at the top. If you do not agree, you can download your data and delete your account.
 
 ---
 

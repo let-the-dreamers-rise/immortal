@@ -25,7 +25,7 @@ PRACTICES = [
         "time_min": 15,
         "origin_text": "Daoyin Tu (Han Dynasty silk illustrations, ~168 BCE)",
         "historical_context": "Daoyin (\u5c0e\u5f15, 'guiding and pulling') are among the oldest recorded stretching sequences, painted on silk unearthed at Mawangdui. Early Daoists used them to 'guide the qi and stretch the body' as a foundation for longer cultivation.",
-        "modern_understanding": "Gentle mobility work that warms joints, lengthens fascia and settles the nervous system before deeper practice.",
+        "modern_understanding": "Gentle mobility work. The joints feel warmer and looser, and the slow pace makes it easier to settle before deeper practice.",
         "instructions": [
             "Stand tall, feet shoulder-width, knees soft.",
             "Slowly roll the neck, then the shoulders, feeling each joint open.",
@@ -44,7 +44,7 @@ PRACTICES = [
         "time_min": 20,
         "origin_text": "First recorded in the 12th century (Song Dynasty); legend credits General Yue Fei",
         "historical_context": "The 'Eight Pieces of Brocade' is one of the most widely practised qigong sets in China, traditionally used to keep soldiers and scholars healthy through eight flowing movements.",
-        "modern_understanding": "A low-impact routine linking breath to movement, supporting posture, balance and circulation.",
+        "modern_understanding": "A low-impact routine that links breath to movement and asks for upright posture and steady balance.",
         "instructions": [
             "1. Two Hands Hold Up the Heavens — reach both palms skyward to regulate the Triple Burner.",
             "2. Draw the Bow to Shoot the Hawk — a horse stance, opening the chest left and right.",
@@ -118,7 +118,7 @@ PRACTICES = [
             },
         ],
         "safety_note": None,
-        "evidence_note": "The best-trialed practice here: a 2017 meta-analysis of randomized trials found benefits for sleep, balance, grip strength, flexibility and blood pressure. All studies test the full eight-form set together.",
+        "evidence_note": "The most studied practice here: a 2017 review of randomized trials reported gains in sleep quality, balance, grip strength and flexibility. Those studies tested the full eight-form set, usually in long sessions over weeks, so they cannot tell us what five minutes a day does.",
     },
     {
         "practice_id": "wu-qin-xi",
@@ -129,17 +129,17 @@ PRACTICES = [
         "time_min": 20,
         "origin_text": "Attributed to physician Hua Tuo (Eastern Han, ~200 CE)",
         "historical_context": "Hua Tuo observed the tiger, deer, bear, monkey and crane, shaping their movements into an exercise 'to make the body light and the appetite good.'",
-        "modern_understanding": "Playful, expressive movement that mobilises the whole body and lifts mood.",
+        "modern_understanding": "Playful, expressive movement that uses the whole body and is hard to do with a straight face.",
         "instructions": [
             "Tiger (Wood · Liver) — strong clawed reaching and spinal stretching for strength and sinews.",
             "Deer (Water · Kidneys) — light lateral twisting and long spine to nourish essence and the waist.",
-            "Bear (Earth · Spleen) — slow, heavy swaying that massages the belly and aids digestion.",
-            "Monkey (Fire · Heart) — quick, agile steps to sharpen reflexes and mental alertness.",
+            "Bear (Earth · Spleen) — slow, heavy swaying from the waist, felt low in the belly.",
+            "Monkey (Fire · Heart) — quick, light steps and sudden stillness, eyes bright.",
             "Crane (Metal · Lungs) — wing-spreading and one-leg balance to open the chest and breath.",
             "Move through one or all five, letting the movement be a little playful — this is a frolic.",
         ],
         "safety_note": None,
-        "evidence_note": "Attributed to physician Hua Tuo. Trials support the full five-animal set for stable COPD and blood pressure in older adults; every animal is traditionally tied to an organ via the Five Elements, but all studies test the set as a whole, so nothing supports any single animal on its own, and the populations studied were specific rather than general",
+        "evidence_note": "Attributed to physician Hua Tuo. Tradition ties each animal to an organ through the Five Elements. Modern studies are few, small, and test the whole set in particular groups of patients under supervision, so they don't show what it does for a healthy person at home, and nothing supports any single animal on its own.",
     },
     {
         "practice_id": "shun-hu-xi",
@@ -150,7 +150,7 @@ PRACTICES = [
         "time_min": 10,
         "origin_text": "Classical Daoist breath cultivation (tu na)",
         "historical_context": "Before any advanced method, Daoists returned to 'natural breathing' — simply noticing and un-forcing the breath the body already knows.",
-        "modern_understanding": "Restoring quiet nasal breathing that down-regulates the stress response.",
+        "modern_understanding": "Quiet breathing through the nose. Slowing down to notice it feels calming to many people.",
         "instructions": [
             "Sit comfortably, spine tall but not stiff.",
             "Breathe only through the nose.",
@@ -169,7 +169,7 @@ PRACTICES = [
         "time_min": 12,
         "origin_text": "Daoist tu na (\u5410\u7d0d) breathing methods",
         "historical_context": "Sinking the breath to the lower belly (dantian) is a cornerstone of Daoist practice, said to 'root' the qi and calm the spirit.",
-        "modern_understanding": "Diaphragmatic breathing that improves oxygen exchange and vagal tone.",
+        "modern_understanding": "Breathing low, with the diaphragm: the belly rises and falls while the chest stays quiet.",
         "instructions": [
             "Rest one hand on the lower belly.",
             "Inhale softly, letting the belly gently expand into the hand.",
@@ -188,7 +188,7 @@ PRACTICES = [
         "time_min": 15,
         "origin_text": "Daoist 'long breath' (chang xi) cultivation",
         "historical_context": "Later stages of Daoist breathing gradually lengthen and refine the breath until it becomes 'so fine a feather would not stir.'",
-        "modern_understanding": "Slow, extended breathing that trains respiratory control and deep calm.",
+        "modern_understanding": "Slow breathing with a longer out-breath. With practice it feels less like effort.",
         "instructions": [
             "Begin from settled abdominal breathing.",
             "Gently lengthen the exhale, then the inhale — never to strain.",
@@ -216,7 +216,7 @@ PRACTICES = [
             "Start with a few minutes and grow slowly over weeks.",
         ],
         "safety_note": "Come down gently if the legs shake strongly or you feel faint.",
-        "evidence_note": "Early but promising: small randomized trials in Parkinson's disease and in student wellbeing suggest benefits for balance and calm, with a plausible effect on the nervous system. Evidence is still at an early stage.",
+        "evidence_note": "Standing practice has hardly been studied on its own. The few trials are small and don't settle what it does. Take it as a tradition worth trying, not as a proven benefit.",
     },
     {
         "practice_id": "jinggong",
@@ -247,7 +247,7 @@ PRACTICES = [
         "time_min": 0,
         "origin_text": "Yangsheng (\u990a\u751f, 'nourishing life') tradition",
         "historical_context": "Daoist yangsheng teaches eating for harmony: warm, simple, seasonal food, eaten with calm attention and stopping before fullness.",
-        "modern_understanding": "Mindful, moderate eating habits that support digestion and steady energy.",
+        "modern_understanding": "Eating with attention, in moderate amounts, at regular times.",
         "instructions": [
             "Favour warm, cooked, simple meals.",
             "Eat slowly and with attention, without screens.",
@@ -266,7 +266,7 @@ PRACTICES = [
         "time_min": 0,
         "origin_text": "Yangsheng seasonal & daily rhythms",
         "historical_context": "Classical texts advise sleeping and rising with the light, resting the liver before midnight and letting the body follow the day.",
-        "modern_understanding": "Consistent sleep-wake timing that supports circadian health.",
+        "modern_understanding": "Going to bed and getting up at about the same time each day.",
         "instructions": [
             "Aim to be asleep before 11pm where possible.",
             "Dim lights and screens as the evening settles.",
@@ -611,7 +611,7 @@ STAGES = [
         "months": "Months 1\u20133",
         "title": "Body Opening",
         "chinese": "\u7b51\u57fa",
-        "subtitle": "Loosen the body, awaken circulation",
+        "subtitle": "Loosen the body",
         "description": "The journey begins not with energy work but with the body itself. Before qi can move freely, the joints, muscles and fascia must open. These three months are about gentle, daily movement — Daoyin stretching, the Eight Brocades, and the playful Five Animal Frolics.",
         "practices": ["daoyin", "ba-duan-jin", "wu-qin-xi"],
         "daily_guidance": "Begin each day with five minutes of Daoyin stretching, and let it grow toward 15 or 20 as it settles. Add Ba Duan Jin three mornings a week, and let the Five Animal Frolics be your playful practice on the others.",

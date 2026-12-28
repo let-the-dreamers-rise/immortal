@@ -14,7 +14,7 @@ import { goBack } from "@/src/utils/navigation";
 const BENEFITS = [
   { title: "The Year 2 path", body: "Nei Gong: meridian work, the dantian and the small heavenly circuit, staged over twelve months." },
   { title: "Record unlimited lineages", body: "Write down your own long practices and branch from others, so what you learn stays attached to the method." },
-  { title: "Carry the archive forward", body: "Your membership funds sourcing and review of the classical texts behind every practice." },
+  { title: "Keep Immortal going", body: "Membership pays for running the app, which has no ads and sells no data." },
 ];
 
 export default function Paywall() {
@@ -176,8 +176,12 @@ export default function Paywall() {
 
           <Txt variant="caption" center style={{ marginTop: spacing.xl, lineHeight: 16 }}>
             Subscriptions renew automatically until cancelled in your store account settings. Everything in the
-            free path, library, journal and community stays free.
+            free path, library, journal and community stays free. No practice here promises a health result.
           </Txt>
+          <View style={{ flexDirection: "row", justifyContent: "center", gap: spacing.xl, marginTop: spacing.md }}>
+            <Txt variant="caption" color={colors.brandPrimary} onPress={() => router.push("/legal/terms")}>Terms</Txt>
+            <Txt variant="caption" color={colors.brandPrimary} onPress={() => router.push("/legal/privacy")}>Privacy Policy</Txt>
+          </View>
         </View>
       </ScrollView>
     </View>

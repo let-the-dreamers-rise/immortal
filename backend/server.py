@@ -35,6 +35,7 @@ import analytics
 import auth_extra
 import billing
 import lineages
+import privacy
 import reminders
 import safety
 from localtime import client_tz, local_date, local_now
@@ -170,6 +171,8 @@ def public_user(u: dict) -> dict:
         "is_premium": billing.user_is_premium(u),
         "premium_expires_at": u.get("premium_expires_at"),
         "is_moderator": safety.is_admin(u),
+        "legal_version": u.get("legal_version"),
+        "legal_accepted_at": u.get("legal_accepted_at"),
     }
 
 
@@ -204,6 +207,9 @@ class RegisterIn(Trimmed):
     # input outright, so the cap keeps a long passphrase from becoming a 500.
     password: str = Field(min_length=8, max_length=128)
     display_name: str = Field(min_length=2, max_length=40)
+    # Version 8 of the Android app does not send this; the next build asks
+    # those members the first time it opens.
+    consent: Optional[privacy.ConsentIn] = None
 
 
 class LoginIn(BaseModel):
@@ -328,6 +334,9 @@ async def register(body: RegisterIn, request: Request):
         "onboarded": False,
         "created_at": now_utc(),
     }
+    if body.consent:
+        privacy.check_consent(body.consent)
+        user.update(privacy.consent_fields(body.consent.version))
     try:
         await db.users.insert_one(user)
     except DuplicateKeyError:
@@ -994,10 +1003,7 @@ async def add_log_note(log_id: str, body: LogNoteIn, user: dict = Depends(get_cu
 
 @api.delete("/logs/{log_id}")
 async def delete_log(log_id: str, user: dict = Depends(get_current_user)):
-    res = await db.logs.update_one(
-        {"log_id": log_id, "user_id": user["user_id"]}, {"$set": {"deleted_at": now_utc()}}
-    )
-    if res.matched_count == 0:
+    if not await privacy.soft_delete(db, "logs", {"log_id": log_id, "user_id": user["user_id"]}):
         raise HTTPException(status_code=404, detail="Log not found")
     await refresh_practice_summary(user["user_id"])
     return {"ok": True}
@@ -1073,10 +1079,7 @@ async def add_comment(log_id: str, body: CommentIn, user: dict = Depends(get_cur
 
 @api.delete("/comments/{comment_id}")
 async def delete_comment(comment_id: str, user: dict = Depends(get_current_user)):
-    res = await db.comments.update_one(
-        {"comment_id": comment_id, "user_id": user["user_id"]}, {"$set": {"deleted_at": now_utc()}}
-    )
-    if res.matched_count == 0:
+    if not await privacy.soft_delete(db, "comments", {"comment_id": comment_id, "user_id": user["user_id"]}):
         raise HTTPException(status_code=404, detail="Comment not found")
     return {"ok": True}
 
@@ -1280,10 +1283,7 @@ async def cancel_rsvp(meetup_id: str, user: dict = Depends(get_current_user)):
 
 @api.delete("/meetups/{meetup_id}")
 async def delete_meetup(meetup_id: str, user: dict = Depends(get_current_user)):
-    res = await db.meetups.update_one(
-        {"meetup_id": meetup_id, "host_id": user["user_id"]}, {"$set": {"deleted_at": now_utc()}}
-    )
-    if res.matched_count == 0:
+    if not await privacy.soft_delete(db, "meetups", {"meetup_id": meetup_id, "host_id": user["user_id"]}):
         raise HTTPException(status_code=404, detail="Meetup not found")
     return {"ok": True}
 
@@ -1465,6 +1465,7 @@ api.include_router(
 api.include_router(billing.build_router(db, get_current_user, public_user))
 api.include_router(lineages.build_router(db, get_current_user, hidden_user_ids=lambda uid: safety.hidden_user_ids(db, uid)))
 api.include_router(safety.build_router(db, get_current_user))
+api.include_router(privacy.build_router(db, get_current_user, public_user))
 api.include_router(reminders.build_router(db, get_current_user, public_user))
 
 
@@ -1635,6 +1636,7 @@ INDEXES = [
     ("events", "at", {"expireAfterSeconds": analytics.KEEP_DAYS * 86400}),
     ("events", [("day", 1), ("name", 1)], {}),
     ("events", "user_id", {}),
+    *[(coll, "purge_at", {"expireAfterSeconds": 0}) for coll in privacy.DELETABLE],
 ]
 
 
@@ -1653,6 +1655,7 @@ async def on_startup():
     # In the background: on Firestore an index build can take minutes, far
     # longer than a Cloud Run startup probe waits, and queries work without it.
     asyncio.create_task(ensure_indexes())
+    asyncio.create_task(privacy.schedule_old_deletions(db))
     await seed_content()
     asyncio.create_task(backfill_practice_summaries())
     init_storage()

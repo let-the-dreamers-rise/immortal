@@ -6,6 +6,7 @@ import * as purchases from "@/src/billing/purchases";
 import { storage } from "@/src/utils/storage";
 import { cancelDailyReminder, restoreReminder, setLineageNudges } from "@/src/utils/reminders";
 import { claimGuestPractice } from "@/src/utils/guestPractice";
+import { consentBody, type Consent } from "@/src/legal/ConsentBoxes";
 import { track } from "@/src/analytics/track";
 
 const TOKEN_KEY = "immortality_session_token";
@@ -32,6 +33,9 @@ export type User = {
   is_premium?: boolean;
   premium_expires_at?: string | null;
   is_moderator?: boolean;
+  /** The version of the Terms and Privacy Policy this member agreed to. */
+  legal_version?: string | null;
+  legal_accepted_at?: string | null;
 };
 
 type Providers = { google: boolean; password_reset: boolean; email_reminders?: boolean };
@@ -43,7 +47,7 @@ type AuthState = {
   /** Inner Chamber membership: the server's verdict or RevenueCat's on this device. */
   isPremium: boolean;
   providers: Providers;
-  register: (email: string, password: string, display_name: string) => Promise<void>;
+  register: (email: string, password: string, display_name: string, consent: Consent) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
@@ -162,9 +166,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [userId]);
 
   const register = useCallback(
-    async (email: string, password: string, display_name: string) => {
+    async (email: string, password: string, display_name: string, consent: Consent) => {
       await startSession(
-        await apiFetch<SessionResponse>("/auth/register", { method: "POST", body: { email, password, display_name } })
+        await apiFetch<SessionResponse>("/auth/register", {
+          method: "POST",
+          body: { email, password, display_name, consent: consentBody(consent) },
+        })
       );
       track("signup", { method: "email" });
     },

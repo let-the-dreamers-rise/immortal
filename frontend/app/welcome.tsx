@@ -154,6 +154,12 @@ export default function Welcome() {
         <Pressable onPress={() => router.push("/legal/privacy")} hitSlop={8}>
           <Txt variant="caption" color={colors.onSurfaceSecondary}>Privacy</Txt>
         </Pressable>
+        <Pressable onPress={() => router.push("/legal/health-data")} hitSlop={8}>
+          <Txt variant="caption" color={colors.onSurfaceSecondary}>Health data</Txt>
+        </Pressable>
+        <Pressable onPress={() => router.push("/legal/contact")} hitSlop={8}>
+          <Txt variant="caption" color={colors.onSurfaceSecondary}>Contact</Txt>
+        </Pressable>
       </View>
     </>
   );

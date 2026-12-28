@@ -10,6 +10,7 @@ import { StatusBar } from "expo-status-bar";
 
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import { AuthProvider, useAuth } from "@/src/context/AuthContext";
+import { ConsentGate } from "@/src/legal/ConsentGate";
 import { colors, fontMap } from "@/src/theme";
 import { Landscape } from "@/src/scenery/Landscape";
 import { useIsWide, WEB_COLUMN } from "@/src/utils/layout";
@@ -128,6 +129,7 @@ export default function RootLayout() {
               <Frame>
                 <StatusBar style="dark" />
                 <RootNavigator />
+                <ConsentGate />
               </Frame>
             </AuthProvider>
         </KeyboardProvider>
